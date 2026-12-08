@@ -46,7 +46,7 @@ jobs:
         # 两条测试的期望值按 libvips 8.18 写的，在 Debian/Ubuntu 自带的旧版 libvips 上
         # 结果不同（已知问题，待修），CI 里先跳过。
         run: >-
-          cargo test --workspace --
+          cargo test --workspace --no-fail-fast --
           --skip analyze_book_art_handles_color_gray_white_ad_corrupt_resume_and_rescan
           --skip background_upload_reencoding_and_user_deletion_cleanup
 
