@@ -1,0 +1,133 @@
+[workspace]
+resolver = "2"
+members = [
+  "crates/core",
+  "crates/db",
+  "crates/archive",
+  "crates/scanner",
+  "crates/jobs",
+  "crates/metadata",
+  "crates/imaging",
+  "crates/api-komga",
+  "crates/api-rr",
+  "crates/ext",
+  "crates/importer",
+  "crates/legado",
+  "crates/plugin",
+  "crates/server",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+
+[workspace.dependencies]
+komga-core = { path = "crates/core" }
+komga-db = { path = "crates/db" }
+komga-archive = { path = "crates/archive" }
+komga-scanner = { path = "crates/scanner" }
+komga-imaging = { path = "crates/imaging" }
+komga-jobs = { path = "crates/jobs" }
+komga-metadata = { path = "crates/metadata" }
+komga-api-komga = { path = "crates/api-komga" }
+komga-api-rr = { path = "crates/api-rr" }
+komga-ext = { path = "crates/ext" }
+komga-importer = { path = "crates/importer" }
+komga-legado = { path = "crates/legado" }
+komga-plugin = { path = "crates/plugin" }
+
+tokio = { version = "1.44", features = ["macros", "rt-multi-thread", "signal", "sync", "time", "net", "io-util", "fs"] }
+axum = { version = "0.8", features = ["macros"] }
+tower = { version = "0.5", features = ["util"] }
+tower-http = { version = "0.6", features = ["compression-gzip", "trace", "fs"] }
+http = "1.2"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+toml = "0.8"
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "sqlite", "migrate", "macros"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json", "fmt"] }
+thiserror = "2.0"
+anyhow = "1.0"
+argon2 = "0.5"
+bcrypt = "0.17"
+sha2 = "0.10"
+base64 = "0.22"
+hex = "0.4"
+rand = "0.9"
+tempfile = "3.19"
+mime_guess = "2.0"
+zip = { version = "=9.7.3", default-features = false }
+ipnet = { version = "2.11", features = ["serde"] }
+hashlink = "0.10"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+
+[profile.dev]
+debug = 0
+
+# Keep source component compilation fast in local builds.
+[profile.dev.package.wasmtime]
+opt-level = 2
+
+[profile.dev.package.wasmtime-environ]
+opt-level = 2
+
+[profile.dev.package.wasmtime-internal-cranelift]
+opt-level = 2
+
+[profile.dev.package.cranelift-assembler-x64]
+opt-level = 2
+
+[profile.dev.package.cranelift-assembler-x64-meta]
+opt-level = 2
+
+[profile.dev.package.cranelift-bforest]
+opt-level = 2
+
+[profile.dev.package.cranelift-bitset]
+opt-level = 2
+
+[profile.dev.package.cranelift-codegen]
+opt-level = 2
+
+[profile.dev.package.cranelift-codegen-meta]
+opt-level = 2
+
+[profile.dev.package.cranelift-codegen-shared]
+opt-level = 2
+
+[profile.dev.package.cranelift-control]
+opt-level = 2
+
+[profile.dev.package.cranelift-entity]
+opt-level = 2
+
+[profile.dev.package.cranelift-frontend]
+opt-level = 2
+
+[profile.dev.package.cranelift-isle]
+opt-level = 2
+
+[profile.dev.package.cranelift-native]
+opt-level = 2
+
+[profile.dev.package.cranelift-srcgen]
+opt-level = 2
+
+[profile.dev.package.regalloc2]
+opt-level = 2
+
+[profile.dev.package.wasmparser]
+opt-level = 2
+
+[profile.dev.package.wasm-encoder]
+opt-level = 2
+
+[profile.test]
+debug = 0

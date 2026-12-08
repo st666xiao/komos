@@ -1,0 +1,23 @@
+mod admin_checkup;
+pub mod auth;
+mod compat;
+mod doujin;
+pub mod error;
+pub mod health;
+pub mod home;
+mod images;
+pub mod m5_ext;
+mod m5_personal;
+mod m5_search;
+mod m7_creators;
+pub mod m7_profiles;
+pub mod m8_plugins;
+pub mod m9_themes;
+pub mod novel;
+pub mod router;
+mod sse;
+pub mod state;
+pub mod static_files;
+
+pub use router::build_app_router;
+pub use state::AppState;

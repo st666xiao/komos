@@ -1,0 +1,24 @@
+[package]
+name = "komga-archive"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+komga-core.workspace = true
+thiserror.workspace = true
+crc32fast = "1.5"
+encoding_rs = "=0.8.44"
+imagesize = "=0.15.0"
+jpeg-encoder = "=0.6.1"
+libloading = "=0.8.9"
+libc = "=0.2.191"
+tracing.workspace = true
+xxhash-rust = { version = "=0.8.21", features = ["xxh3"] }
+zip = { workspace = true, features = ["deflate", "deflate64", "bzip2", "lzma", "xz", "zstd"] }
+
+tempfile.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+quick-xml = { version = "=0.42.0", features = ["encoding"] }
+percent-encoding = "=2.3.2"

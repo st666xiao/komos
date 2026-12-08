@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "id": "fake-ts",
+  "name": "合成假站（TS）",
+  "version": "0.1.0",
+  "description": "测试用的合成插件",
+  "author": "komga-rs",
+  "license": "MIT",
+  "kind": "source",
+  "languages": [
+    "zh"
+  ],
+  "wit": "0.1",
+  "wasm": {
+    "sha256": "00a9a17d93741224477e4f064964a3f1f622220eb4e589bc19cd975c341ebd9a",
+    "size": 1060563
+  },
+  "permissions": {
+    "domains": [
+      "site.test",
+      "*.img.test"
+    ],
+    "insecureHttp": true,
+    "storage": true,
+    "secrets": true
+  },
+  "login": {
+    "fields": [
+      {
+        "id": "user",
+        "label": "账号"
+      },
+      {
+        "id": "password",
+        "label": "密码",
+        "secret": true
+      }
+    ]
+  }
+}

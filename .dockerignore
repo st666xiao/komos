@@ -1,0 +1,16 @@
+target/
+node_modules/
+web/dist/
+.git/
+data/
+cache/
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+*.cbz
+*.zip
+*.cbr
+*.rar
+*.pdf
+docs/

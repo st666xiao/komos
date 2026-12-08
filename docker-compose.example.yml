@@ -1,0 +1,17 @@
+services:
+  komos:
+    container_name: komos
+    # 镜像尚未发布。本地构建后设置 KOMGA_RS_IMAGE=komos:latest。
+    image: ${KOMGA_RS_IMAGE:-ghcr.io/st666xiao/komos:latest}
+    restart: unless-stopped
+    ports:
+      - "25620:25620"
+    environment:
+      PUID: "${PUID:-1000}"
+      PGID: "${PGID:-1000}"
+      # 创建 ./data/komga-rs.toml 后可启用这一项。
+      # KOMGA_RS_CONFIG: /data/komga-rs.toml
+    volumes:
+      - ./data:/data
+      - ./cache:/cache
+      - /path/to/comics:/comics:ro

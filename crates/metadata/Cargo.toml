@@ -1,0 +1,23 @@
+[package]
+name = "komga-metadata"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+komga-archive.workspace = true
+komga-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sqlx.workspace = true
+tracing.workspace = true
+quick-xml = { version = "=0.42.0", features = ["encoding", "serialize"] }
+chrono = { version = "0.4", default-features = false }
+icu_locale = "2.4"
+isolang = { version = "2.4", default-features = false }
+url = "2.5"
+
+[dev-dependencies]
+komga-db.workspace = true
+tempfile.workspace = true
+tokio.workspace = true

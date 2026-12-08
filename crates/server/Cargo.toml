@@ -1,0 +1,76 @@
+[package]
+name = "komga-server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "komga-server"
+path = "src/main.rs"
+
+[dependencies]
+komga-core.workspace = true
+komga-plugin.workspace = true
+komga-db.workspace = true
+komga-archive.workspace = true
+komga-scanner.workspace = true
+komga-metadata.workspace = true
+komga-imaging.workspace = true
+komga-jobs.workspace = true
+komga-api-komga.workspace = true
+komga-api-rr.workspace = true
+komga-ext.workspace = true
+komga-importer.workspace = true
+komga-legado.workspace = true
+
+tokio = { workspace = true, features = ["process"] }
+axum = { workspace = true, features = ["multipart"] }
+tower-http.workspace = true
+http.workspace = true
+http-body-util = "0.1"
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+argon2.workspace = true
+bcrypt.workspace = true
+sha2.workspace = true
+md-5 = "=0.10.6"
+httpdate = "=1.0.3"
+subtle = "2.6"
+base64.workspace = true
+hex.workspace = true
+rand.workspace = true
+mime_guess.workspace = true
+anyhow.workspace = true
+sqlx.workspace = true
+ipnet.workspace = true
+hashlink.workspace = true
+tokio-stream = "0.1"
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+tokio-util = { version = "0.7", features = ["io"] }
+quick-xml = { version = "=0.42.0", features = ["encoding", "serialize"] }
+url = "=2.5.8"
+reqwest = { version = "=0.12.28", default-features = false, features = ["rustls-tls-manual-roots-no-provider", "gzip", "brotli", "deflate"] }
+rustls = { version = "=0.23.46", default-features = false, features = ["ring", "std", "tls12"] }
+webpki-roots = "=1.0.12"
+ring = "=0.17.14"
+cookie_store = "=0.22.1"
+encoding_rs = "=0.8.44"
+jsonwebtoken = { version = "=10.4.0", default-features = false, features = ["rust_crypto"] }
+zip.workspace = true
+flate2 = { version = "=1.1.11", default-features = false, features = ["zlib-rs"] }
+chrono = { version = "0.4", default-features = false, features = ["std"] }
+unicode-normalization = "0.1"
+xxhash-rust = { version = "=0.8.21", features = ["xxh3"] }
+
+tempfile.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[dev-dependencies]
+aes = "=0.8.4"
+cbc = { version = "=0.1.2", features = ["alloc"] }
+hmac = "=0.12.1"
+tower.workspace = true

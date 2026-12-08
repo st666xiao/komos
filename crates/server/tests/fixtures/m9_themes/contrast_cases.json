@@ -1,0 +1,826 @@
+{
+  "pairs": [
+    {
+      "label": "black-white",
+      "fg": "#000000",
+      "bg": "#ffffff",
+      "ratio": 21
+    },
+    {
+      "label": "same-color",
+      "fg": "#1c1c1c",
+      "bg": "#1c1c1c",
+      "ratio": 1
+    },
+    {
+      "label": "genkou-light-hanko",
+      "fg": "#d9382c",
+      "bg": "#f2ecdd",
+      "ratio": 3.9139338799324532
+    },
+    {
+      "label": "genkou-dark-on-hanko",
+      "fg": "#fff4ec",
+      "bg": "#e04536",
+      "ratio": 3.8241213429025134
+    },
+    {
+      "label": "genkou-light-faint",
+      "fg": "#8a8471",
+      "bg": "#f2ecdd",
+      "ratio": 3.1706324478455783
+    },
+    {
+      "label": "srgb-threshold-low",
+      "fg": "#0a0a0a",
+      "bg": "#0b0b0b",
+      "ratio": 1.0058690363860938
+    },
+    {
+      "label": "srgb-threshold-high",
+      "fg": "#0b0b0b",
+      "bg": "#ffffff",
+      "ratio": 19.682627652657427
+    },
+    {
+      "label": "sheet-90-dim-over-black-and-white",
+      "fg": "#6f695c",
+      "bg": "#f2ecdd",
+      "ratio": 4.626690277909358,
+      "sheet90OverBlack": 3.7018615577669136,
+      "sheet90OverWhite": 4.705312767859644
+    }
+  ],
+  "packs": [
+    {
+      "name": "valid-sample",
+      "ok": true,
+      "minSheetText": 10.830351022651895,
+      "minSheetDim": 4.714010245708225,
+      "theme": {
+        "spec": 1,
+        "id": "valid-sample",
+        "name": "valid-sample",
+        "version": "1.0.0",
+        "description": "冷色纸，蓝青强调",
+        "light": {
+          "colors": {
+            "paper": "#e9eef0",
+            "raised": "#f6f9fa",
+            "raised-2": "#dbe3e6",
+            "ink": "#1c2a33",
+            "text": "#17212a",
+            "dim": "#4e5c66",
+            "faint": "#72808a",
+            "hanko": "#1f6484",
+            "on-hanko": "#ffffff",
+            "gold": "#7d6220",
+            "ok": "#2c704a",
+            "warn": "#855810",
+            "error-text": "#86261d"
+          },
+          "lineAlpha": 0.15,
+          "grid": true,
+          "shadow": "hard-sm"
+        },
+        "dark": {
+          "colors": {
+            "paper": "#12171b",
+            "raised": "#1a2126",
+            "raised-2": "#232c33",
+            "ink": "#cfd9df",
+            "text": "#dfe6ea",
+            "dim": "#98a6af",
+            "faint": "#74838d",
+            "hanko": "#5fa8c8",
+            "on-hanko": "#08161d",
+            "gold": "#c3ad76",
+            "ok": "#74b393",
+            "warn": "#d6ab60",
+            "error-text": "#f2c6bf"
+          },
+          "lineAlpha": 0.11,
+          "grid": true,
+          "shadow": "hard-sm"
+        },
+        "headingFont": "serif",
+        "posterRadius": 3
+      }
+    },
+    {
+      "name": "bad-text-lt-7",
+      "ok": false,
+      "minSheetText": 4.716837104932729,
+      "minSheetDim": 4.714010245708225,
+      "theme": {
+        "spec": 1,
+        "id": "bad-text-lt-7",
+        "name": "bad-text-lt-7",
+        "version": "1.0.0",
+        "description": "冷色纸，蓝青强调",
+        "light": {
+          "colors": {
+            "paper": "#e9eef0",
+            "raised": "#f6f9fa",
+            "raised-2": "#dbe3e6",
+            "ink": "#1c2a33",
+            "text": "#5a5a5a",
+            "dim": "#4e5c66",
+            "faint": "#72808a",
+            "hanko": "#1f6484",
+            "on-hanko": "#ffffff",
+            "gold": "#7d6220",
+            "ok": "#2c704a",
+            "warn": "#855810",
+            "error-text": "#86261d"
+          },
+          "lineAlpha": 0.15,
+          "grid": true,
+          "shadow": "hard-sm"
+        },
+        "dark": {
+          "colors": {
+            "paper": "#12171b",
+            "raised": "#1a2126",
+            "raised-2": "#232c33",
+            "ink": "#cfd9df",
+            "text": "#dfe6ea",
+            "dim": "#98a6af",
+            "faint": "#74838d",
+            "hanko": "#5fa8c8",
+            "on-hanko": "#08161d",
+            "gold": "#c3ad76",
+            "ok": "#74b393",
+            "warn": "#d6ab60",
+            "error-text": "#f2c6bf"
+          },
+          "lineAlpha": 0.11,
+          "grid": true,
+          "shadow": "hard-sm"
+        },
+        "headingFont": "serif",
+        "posterRadius": 3
+      }
+    },
+    {
+      "name": "bad-dim-lt-4-5",
+      "ok": false,
+      "minSheetText": 10.830351022651895,
+      "minSheetDim": 2.935597353034046,
+      "theme": {
+        "spec": 1,
+        "id": "bad-dim-lt-4-5",
+        "name": "bad-dim-lt-4-5",
+        "version": "1.0.0",
+        "description": "冷色纸，蓝青强调",
+        "light": {
+          "colors": {
+            "paper": "#e9eef0",
+            "raised": "#f6f9fa",
+            "raised-2": "#dbe3e6",
+            "ink": "#1c2a33",
+            "text": "#17212a",
+            "dim": "#7a7a7a",
+            "faint": "#72808a",
+            "hanko": "#1f6484",
+            "on-hanko": "#ffffff",
+            "gold": "#7d6220",
+            "ok": "#2c704a",
+            "warn": "#855810",
+            "error-text": "#86261d"
+          },
+          "lineAlpha": 0.15,
+          "grid": true,
+          "shadow": "hard-sm"
+        },
+        "dark": {
+          "colors": {
+            "paper": "#12171b",
+            "raised": "#1a2126",
+            "raised-2": "#232c33",
+            "ink": "#cfd9df",
+            "text": "#dfe6ea",
+            "dim": "#98a6af",
+            "faint": "#74838d",
+            "hanko": "#5fa8c8",
+            "on-hanko": "#08161d",
+            "gold": "#c3ad76",
+            "ok": "#74b393",
+            "warn": "#d6ab60",
+            "error-text": "#f2c6bf"
+          },
+          "lineAlpha": 0.11,
+          "grid": true,
+          "shadow": "hard-sm"
+        },
+        "headingFont": "serif",
+        "posterRadius": 3
+      }
+    },
+    {
+      "name": "bad-ink-lt-4-5",
+      "ok": false,
+      "minSheetText": 10.830351022651895,
+      "minSheetDim": 4.714010245708225,
+      "theme": {
+        "spec": 1,
+        "id": "bad-ink-lt-4-5",
+        "name": "bad-ink-lt-4-5",
+        "version": "1.0.0",
+        "description": "冷色纸，蓝青强调",
+        "light": {
+          "colors": {
+            "paper": "#e9eef0",
+            "raised": "#f6f9fa",
+            "raised-2": "#dbe3e6",
+            "ink": "#1c2a33",
+            "text": "#17212a",
+            "dim": "#4e5c66",
+            "faint": "#72808a",
+            "hanko": "#1f6484",
+            "on-hanko": "#ffffff",
+            "gold": "#7d6220",
+            "ok": "#2c704a",
+            "warn": "#855810",
+            "error-text": "#86261d"
+          },
+          "lineAlpha": 0.15,
+          "grid": true,
+          "shadow": "hard-sm"
+        },
+        "dark": {
+          "colors": {
+            "paper": "#12171b",
+            "raised": "#1a2126",
+            "raised-2": "#232c33",
+            "ink": "#555555",
+            "text": "#dfe6ea",
+            "dim": "#98a6af",
+            "faint": "#74838d",
+            "hanko": "#5fa8c8",
+            "on-hanko": "#08161d",
+            "gold": "#c3ad76",
+            "ok": "#74b393",
+            "warn": "#d6ab60",
+            "error-text": "#f2c6bf"
+          },
+          "lineAlpha": 0.11,
+          "grid": true,
+          "shadow": "hard-sm"
+        },
+        "headingFont": "serif",
+        "posterRadius": 3
+      }
+    },
+    {
+      "name": "bad-error-text-lt-4-5",
+      "ok": false,
+      "minSheetText": 10.830351022651895,
+      "minSheetDim": 4.714010245708225,
+      "theme": {
+        "spec": 1,
+        "id": "bad-error-text-lt-4-5",
+        "name": "bad-error-text-lt-4-5",
+        "version": "1.0.0",
+        "description": "冷色纸，蓝青强调",
+        "light": {
+          "colors": {
+            "paper": "#e9eef0",
+            "raised": "#f6f9fa",
+            "raised-2": "#dbe3e6",
+            "ink": "#1c2a33",
+            "text": "#17212a",
+            "dim": "#4e5c66",
+            "faint": "#72808a",
+            "hanko": "#1f6484",
+            "on-hanko": "#ffffff",
+            "gold": "#7d6220",
+            "ok": "#2c704a",
+            "warn": "#855810",
+            "error-text": "#c05050"
+          },
+          "lineAlpha": 0.15,
+          "grid": true,
+          "shadow": "hard-sm"
+        },
+        "dark": {
+          "colors": {
+            "paper": "#12171b",
+            "raised": "#1a2126",
+            "raised-2": "#232c33",
+            "ink": "#cfd9df",
+            "text": "#dfe6ea",
+            "dim": "#98a6af",
+            "faint": "#74838d",
+            "hanko": "#5fa8c8",
+            "on-hanko": "#08161d",
+            "gold": "#c3ad76",
+            "ok": "#74b393",
+            "warn": "#d6ab60",
+            "error-text": "#f2c6bf"
+          },
+          "lineAlpha": 0.11,
+          "grid": true,
+          "shadow": "hard-sm"
+        },
+        "headingFont": "serif",
+        "posterRadius": 3
+      }
+    },
+    {
+      "name": "bad-hanko-lt-3-5",
+      "ok": false,
+      "minSheetText": 10.830351022651895,
+      "minSheetDim": 4.714010245708225,
+      "theme": {
+        "spec": 1,
+        "id": "bad-hanko-lt-3-5",
+        "name": "bad-hanko-lt-3-5",
+        "version": "1.0.0",
+        "description": "冷色纸，蓝青强调",
+        "light": {
+          "colors": {
+            "paper": "#e9eef0",
+            "raised": "#f6f9fa",
+            "raised-2": "#dbe3e6",
+            "ink": "#1c2a33",
+            "text": "#17212a",
+            "dim": "#4e5c66",
+            "faint": "#72808a",
+            "hanko": "#8080ff",
+            "on-hanko": "#000000",
+            "gold": "#7d6220",
+            "ok": "#2c704a",
+            "warn": "#855810",
+            "error-text": "#86261d"
+          },
+          "lineAlpha": 0.15,
+          "grid": true,
+          "shadow": "hard-sm"
+        },
+        "dark": {
+          "colors": {
+            "paper": "#12171b",
+            "raised": "#1a2126",
+            "raised-2": "#232c33",
+            "ink": "#cfd9df",
+            "text": "#dfe6ea",
+            "dim": "#98a6af",
+            "faint": "#74838d",
+            "hanko": "#5fa8c8",
+            "on-hanko": "#08161d",
+            "gold": "#c3ad76",
+            "ok": "#74b393",
+            "warn": "#d6ab60",
+            "error-text": "#f2c6bf"
+          },
+          "lineAlpha": 0.11,
+          "grid": true,
+          "shadow": "hard-sm"
+        },
+        "headingFont": "serif",
+        "posterRadius": 3
+      }
+    },
+    {
+      "name": "bad-on-hanko-lt-3-5",
+      "ok": false,
+      "minSheetText": 10.830351022651895,
+      "minSheetDim": 4.714010245708225,
+      "theme": {
+        "spec": 1,
+        "id": "bad-on-hanko-lt-3-5",
+        "name": "bad-on-hanko-lt-3-5",
+        "version": "1.0.0",
+        "description": "冷色纸，蓝青强调",
+        "light": {
+          "colors": {
+            "paper": "#e9eef0",
+            "raised": "#f6f9fa",
+            "raised-2": "#dbe3e6",
+            "ink": "#1c2a33",
+            "text": "#17212a",
+            "dim": "#4e5c66",
+            "faint": "#72808a",
+            "hanko": "#1f6484",
+            "on-hanko": "#ffffff",
+            "gold": "#7d6220",
+            "ok": "#2c704a",
+            "warn": "#855810",
+            "error-text": "#86261d"
+          },
+          "lineAlpha": 0.15,
+          "grid": true,
+          "shadow": "hard-sm"
+        },
+        "dark": {
+          "colors": {
+            "paper": "#12171b",
+            "raised": "#1a2126",
+            "raised-2": "#232c33",
+            "ink": "#cfd9df",
+            "text": "#dfe6ea",
+            "dim": "#98a6af",
+            "faint": "#74838d",
+            "hanko": "#5fa8c8",
+            "on-hanko": "#5588aa",
+            "gold": "#c3ad76",
+            "ok": "#74b393",
+            "warn": "#d6ab60",
+            "error-text": "#f2c6bf"
+          },
+          "lineAlpha": 0.11,
+          "grid": true,
+          "shadow": "hard-sm"
+        },
+        "headingFont": "serif",
+        "posterRadius": 3
+      }
+    },
+    {
+      "name": "bad-faint-lt-3-0",
+      "ok": false,
+      "minSheetText": 10.830351022651895,
+      "minSheetDim": 4.714010245708225,
+      "theme": {
+        "spec": 1,
+        "id": "bad-faint-lt-3-0",
+        "name": "bad-faint-lt-3-0",
+        "version": "1.0.0",
+        "description": "冷色纸，蓝青强调",
+        "light": {
+          "colors": {
+            "paper": "#e9eef0",
+            "raised": "#f6f9fa",
+            "raised-2": "#dbe3e6",
+            "ink": "#1c2a33",
+            "text": "#17212a",
+            "dim": "#4e5c66",
+            "faint": "#9a9a9a",
+            "hanko": "#1f6484",
+            "on-hanko": "#ffffff",
+            "gold": "#7d6220",
+            "ok": "#2c704a",
+            "warn": "#855810",
+            "error-text": "#86261d"
+          },
+          "lineAlpha": 0.15,
+          "grid": true,
+          "shadow": "hard-sm"
+        },
+        "dark": {
+          "colors": {
+            "paper": "#12171b",
+            "raised": "#1a2126",
+            "raised-2": "#232c33",
+            "ink": "#cfd9df",
+            "text": "#dfe6ea",
+            "dim": "#98a6af",
+            "faint": "#74838d",
+            "hanko": "#5fa8c8",
+            "on-hanko": "#08161d",
+            "gold": "#c3ad76",
+            "ok": "#74b393",
+            "warn": "#d6ab60",
+            "error-text": "#f2c6bf"
+          },
+          "lineAlpha": 0.11,
+          "grid": true,
+          "shadow": "hard-sm"
+        },
+        "headingFont": "serif",
+        "posterRadius": 3
+      }
+    },
+    {
+      "name": "bad-gold-lt-3-0",
+      "ok": false,
+      "minSheetText": 10.830351022651895,
+      "minSheetDim": 4.714010245708225,
+      "theme": {
+        "spec": 1,
+        "id": "bad-gold-lt-3-0",
+        "name": "bad-gold-lt-3-0",
+        "version": "1.0.0",
+        "description": "冷色纸，蓝青强调",
+        "light": {
+          "colors": {
+            "paper": "#e9eef0",
+            "raised": "#f6f9fa",
+            "raised-2": "#dbe3e6",
+            "ink": "#1c2a33",
+            "text": "#17212a",
+            "dim": "#4e5c66",
+            "faint": "#72808a",
+            "hanko": "#1f6484",
+            "on-hanko": "#ffffff",
+            "gold": "#a09050",
+            "ok": "#2c704a",
+            "warn": "#855810",
+            "error-text": "#86261d"
+          },
+          "lineAlpha": 0.15,
+          "grid": true,
+          "shadow": "hard-sm"
+        },
+        "dark": {
+          "colors": {
+            "paper": "#12171b",
+            "raised": "#1a2126",
+            "raised-2": "#232c33",
+            "ink": "#cfd9df",
+            "text": "#dfe6ea",
+            "dim": "#98a6af",
+            "faint": "#74838d",
+            "hanko": "#5fa8c8",
+            "on-hanko": "#08161d",
+            "gold": "#c3ad76",
+            "ok": "#74b393",
+            "warn": "#d6ab60",
+            "error-text": "#f2c6bf"
+          },
+          "lineAlpha": 0.11,
+          "grid": true,
+          "shadow": "hard-sm"
+        },
+        "headingFont": "serif",
+        "posterRadius": 3
+      }
+    },
+    {
+      "name": "bad-ok-lt-3-0",
+      "ok": false,
+      "minSheetText": 10.830351022651895,
+      "minSheetDim": 4.714010245708225,
+      "theme": {
+        "spec": 1,
+        "id": "bad-ok-lt-3-0",
+        "name": "bad-ok-lt-3-0",
+        "version": "1.0.0",
+        "description": "冷色纸，蓝青强调",
+        "light": {
+          "colors": {
+            "paper": "#e9eef0",
+            "raised": "#f6f9fa",
+            "raised-2": "#dbe3e6",
+            "ink": "#1c2a33",
+            "text": "#17212a",
+            "dim": "#4e5c66",
+            "faint": "#72808a",
+            "hanko": "#1f6484",
+            "on-hanko": "#ffffff",
+            "gold": "#7d6220",
+            "ok": "#2c704a",
+            "warn": "#855810",
+            "error-text": "#86261d"
+          },
+          "lineAlpha": 0.15,
+          "grid": true,
+          "shadow": "hard-sm"
+        },
+        "dark": {
+          "colors": {
+            "paper": "#12171b",
+            "raised": "#1a2126",
+            "raised-2": "#232c33",
+            "ink": "#cfd9df",
+            "text": "#dfe6ea",
+            "dim": "#98a6af",
+            "faint": "#74838d",
+            "hanko": "#5fa8c8",
+            "on-hanko": "#08161d",
+            "gold": "#c3ad76",
+            "ok": "#225533",
+            "warn": "#d6ab60",
+            "error-text": "#f2c6bf"
+          },
+          "lineAlpha": 0.11,
+          "grid": true,
+          "shadow": "hard-sm"
+        },
+        "headingFont": "serif",
+        "posterRadius": 3
+      }
+    },
+    {
+      "name": "bad-warn-lt-3-0",
+      "ok": false,
+      "minSheetText": 10.830351022651895,
+      "minSheetDim": 4.714010245708225,
+      "theme": {
+        "spec": 1,
+        "id": "bad-warn-lt-3-0",
+        "name": "bad-warn-lt-3-0",
+        "version": "1.0.0",
+        "description": "冷色纸，蓝青强调",
+        "light": {
+          "colors": {
+            "paper": "#e9eef0",
+            "raised": "#f6f9fa",
+            "raised-2": "#dbe3e6",
+            "ink": "#1c2a33",
+            "text": "#17212a",
+            "dim": "#4e5c66",
+            "faint": "#72808a",
+            "hanko": "#1f6484",
+            "on-hanko": "#ffffff",
+            "gold": "#7d6220",
+            "ok": "#2c704a",
+            "warn": "#b08840",
+            "error-text": "#86261d"
+          },
+          "lineAlpha": 0.15,
+          "grid": true,
+          "shadow": "hard-sm"
+        },
+        "dark": {
+          "colors": {
+            "paper": "#12171b",
+            "raised": "#1a2126",
+            "raised-2": "#232c33",
+            "ink": "#cfd9df",
+            "text": "#dfe6ea",
+            "dim": "#98a6af",
+            "faint": "#74838d",
+            "hanko": "#5fa8c8",
+            "on-hanko": "#08161d",
+            "gold": "#c3ad76",
+            "ok": "#74b393",
+            "warn": "#d6ab60",
+            "error-text": "#f2c6bf"
+          },
+          "lineAlpha": 0.11,
+          "grid": true,
+          "shadow": "hard-sm"
+        },
+        "headingFont": "serif",
+        "posterRadius": 3
+      }
+    },
+    {
+      "name": "bad-sheet-90-dim-lt-4-5",
+      "ok": false,
+      "minSheetText": 10.830351022651895,
+      "minSheetDim": 3.7018615577669136,
+      "theme": {
+        "spec": 1,
+        "id": "bad-sheet-90-dim-lt-4-5",
+        "name": "bad-sheet-90-dim-lt-4-5",
+        "version": "1.0.0",
+        "description": "冷色纸，蓝青强调",
+        "light": {
+          "colors": {
+            "paper": "#f2ecdd",
+            "raised": "#f2ecdd",
+            "raised-2": "#f2ecdd",
+            "ink": "#1c2a33",
+            "text": "#17212a",
+            "dim": "#6f695c",
+            "faint": "#72808a",
+            "hanko": "#1f6484",
+            "on-hanko": "#ffffff",
+            "gold": "#7d6220",
+            "ok": "#2c704a",
+            "warn": "#855810",
+            "error-text": "#86261d"
+          },
+          "lineAlpha": 0.15,
+          "grid": true,
+          "shadow": "hard-sm"
+        },
+        "dark": {
+          "colors": {
+            "paper": "#12171b",
+            "raised": "#1a2126",
+            "raised-2": "#232c33",
+            "ink": "#cfd9df",
+            "text": "#dfe6ea",
+            "dim": "#98a6af",
+            "faint": "#74838d",
+            "hanko": "#5fa8c8",
+            "on-hanko": "#08161d",
+            "gold": "#c3ad76",
+            "ok": "#74b393",
+            "warn": "#d6ab60",
+            "error-text": "#f2c6bf"
+          },
+          "lineAlpha": 0.11,
+          "grid": true,
+          "shadow": "hard-sm"
+        },
+        "headingFont": "serif",
+        "posterRadius": 3
+      }
+    },
+    {
+      "name": "bad-sheet-90-text-lt-7",
+      "ok": false,
+      "minSheetText": 5.974917143489113,
+      "minSheetDim": 4.679267219046562,
+      "theme": {
+        "spec": 1,
+        "id": "bad-sheet-90-text-lt-7",
+        "name": "bad-sheet-90-text-lt-7",
+        "version": "1.0.0",
+        "description": "冷色纸，蓝青强调",
+        "light": {
+          "colors": {
+            "paper": "#f2ecdd",
+            "raised": "#f2ecdd",
+            "raised-2": "#f2ecdd",
+            "ink": "#1c2a33",
+            "text": "#4f4a40",
+            "dim": "#4e5c66",
+            "faint": "#72808a",
+            "hanko": "#1f6484",
+            "on-hanko": "#ffffff",
+            "gold": "#7d6220",
+            "ok": "#2c704a",
+            "warn": "#855810",
+            "error-text": "#86261d"
+          },
+          "lineAlpha": 0.15,
+          "grid": true,
+          "shadow": "hard-sm"
+        },
+        "dark": {
+          "colors": {
+            "paper": "#12171b",
+            "raised": "#1a2126",
+            "raised-2": "#232c33",
+            "ink": "#cfd9df",
+            "text": "#dfe6ea",
+            "dim": "#98a6af",
+            "faint": "#74838d",
+            "hanko": "#5fa8c8",
+            "on-hanko": "#08161d",
+            "gold": "#c3ad76",
+            "ok": "#74b393",
+            "warn": "#d6ab60",
+            "error-text": "#f2c6bf"
+          },
+          "lineAlpha": 0.11,
+          "grid": true,
+          "shadow": "hard-sm"
+        },
+        "headingFont": "serif",
+        "posterRadius": 3
+      }
+    },
+    {
+      "name": "valid-sheet-90-boundary",
+      "ok": true,
+      "minSheetText": 10.830351022651895,
+      "minSheetDim": 4.725065238517469,
+      "theme": {
+        "spec": 1,
+        "id": "valid-sheet-90-boundary",
+        "name": "valid-sheet-90-boundary",
+        "version": "1.0.0",
+        "description": "冷色纸，蓝青强调",
+        "light": {
+          "colors": {
+            "paper": "#f2ecdd",
+            "raised": "#fbf7ee",
+            "raised-2": "#e7dfcc",
+            "ink": "#1c2a33",
+            "text": "#17212a",
+            "dim": "#5f594b",
+            "faint": "#72808a",
+            "hanko": "#1f6484",
+            "on-hanko": "#ffffff",
+            "gold": "#7d6220",
+            "ok": "#2c704a",
+            "warn": "#855810",
+            "error-text": "#86261d"
+          },
+          "lineAlpha": 0.15,
+          "grid": true,
+          "shadow": "hard-sm"
+        },
+        "dark": {
+          "colors": {
+            "paper": "#12171b",
+            "raised": "#1a2126",
+            "raised-2": "#232c33",
+            "ink": "#cfd9df",
+            "text": "#dfe6ea",
+            "dim": "#98a6af",
+            "faint": "#74838d",
+            "hanko": "#5fa8c8",
+            "on-hanko": "#08161d",
+            "gold": "#c3ad76",
+            "ok": "#74b393",
+            "warn": "#d6ab60",
+            "error-text": "#f2c6bf"
+          },
+          "lineAlpha": 0.11,
+          "grid": true,
+          "shadow": "hard-sm"
+        },
+        "headingFont": "serif",
+        "posterRadius": 3
+      }
+    }
+  ]
+}

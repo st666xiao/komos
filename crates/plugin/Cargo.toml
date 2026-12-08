@@ -1,0 +1,40 @@
+[package]
+name = "komga-plugin"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+aes = "=0.8.4"
+base64.workspace = true
+cbc = { version = "=0.1.2", features = ["alloc"] }
+cookie_store = "=0.22.1"
+ecb = { version = "=0.1.2", features = ["alloc"] }
+encoding_rs = "=0.8.44"
+futures-util = "=0.3.34"
+hex.workspace = true
+hmac = "=0.12.1"
+komga-core.workspace = true
+md-5 = "=0.10.6"
+reqwest = { version = "=0.12.28", default-features = false, features = ["rustls-tls-manual-roots-no-provider", "gzip", "brotli", "deflate"] }
+ring = "=0.17.14"
+rustls = { version = "=0.23.46", default-features = false, features = ["ring", "std", "tls12"] }
+scraper = { version = "=0.20.0", features = ["atomic"] }
+serde.workspace = true
+serde_json.workspace = true
+sha1 = "=0.10.7"
+sha2.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["process"] }
+tracing.workspace = true
+url = "=2.5.8"
+wasmtime = { version = "=51.0.0", default-features = false, features = ["runtime", "std", "component-model", "async", "cranelift"] }
+webpki-roots = "=1.0.12"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "=0.2.191"
+
+[dev-dependencies]
+axum.workspace = true
+flate2 = { version = "=1.1.11", default-features = false, features = ["zlib-rs"] }
+tempfile.workspace = true

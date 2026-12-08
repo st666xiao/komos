@@ -1,0 +1,7 @@
+sdk/*/target/
+sdk/rust/Cargo.lock
+fixtures/*/target/
+fixtures/bad/Cargo.lock
+sdk/ts/node_modules/
+sdk/ts/source.mjs
+sdk/ts/source.wasm

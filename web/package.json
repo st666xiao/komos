@@ -1,0 +1,27 @@
+{
+  "name": "komga-rs-web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test:unit": "node --test src/lib/*.test.ts",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@readium/navigator": "2.15.0",
+    "@readium/shared": "2.9.0",
+    "qrcode-generator": "2.0.4",
+    "vue": "3.5.45",
+    "vue-router": "4.6.5"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@vitejs/plugin-vue": "5.2.4",
+    "typescript": "5.9.3",
+    "vite": "6.4.6",
+    "vue-tsc": "3.3.14"
+  }
+}

@@ -1,0 +1,1 @@
+ALTER TABLE collection ADD COLUMN summary TEXT NOT NULL DEFAULT '';

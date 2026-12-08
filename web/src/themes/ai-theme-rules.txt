@@ -1,0 +1,74 @@
+请为「漫画書庫」做一个主题包。只输出一个完整的 JSON，不要解释，不要写注释。我会把它存成 my-theme.json 导入。
+
+【能改什么】
+只能改昼夜两套配色，以及下面列出的固定选项。不能写 CSS、HTML、脚本、字体、图片或网址，也不能加没列出的字段。
+
+【字段】
+- spec：固定写 1
+- id：2–39 个字符，只用小写字母、数字、连字符，首位是字母或数字；不能是 genkou、plain、slate
+- name：1–40 个字符，不能全是空格
+- version：三段数字，如 "1.0.0"，每段 0–9999，前面不补 0
+- author（可不写）：最多 60 字；description（可不写）：最多 200 字
+- light、dark：昼、夜两套，都要写。每套里有：
+  - colors：下面 13 个颜色一个都不能少，一律写成 #rrggbb
+  - lineAlpha（可不写）：分隔线浓淡，0.08–0.30，默认 0.12
+  - grid（可不写）：是否显示格线，true 或 false，默认 true
+  - shadow（可不写）："hard"、"hard-sm" 或 "none"，默认 "hard"
+- headingFont（可不写）："serif" 或 "sans"，默认 "serif"
+- posterRadius（可不写）：封面圆角，0–8 的整数，默认 3
+- button（可不写）："ink" 墨框、"thin" 细线、"round" 圆角
+- density（可不写）："tight" 紧凑、"std" 标准、"loose" 宽松
+
+【13 个颜色】
+paper 页面底色；raised 卡片底色；raised-2 再深一层的底色；ink 标题和边框；text 正文；dim 次要文字；faint 最淡的文字；hanko 强调色（主按钮）；on-hanko 强调色上的文字；gold 评分和标记；ok 成功；warn 提醒；error-text 报错文字。
+
+【对比度，按 WCAG 2 计算，昼夜都要过】
+- text 对 paper、raised、raised-2：至少 7
+- dim 对 paper、raised、raised-2：至少 4.5
+- ink、error-text 对 paper、raised：至少 4.5
+- hanko 对 paper、raised：至少 3.5
+- on-hanko 对 hanko：至少 3.5
+- faint、gold、ok、warn 对 paper、raised：至少 3
+请逐项算过再输出，并留一点余量。light 用浅底深字，dark 用深底浅字。
+
+【能直接导入的例子】
+{
+  "spec": 1,
+  "id": "tea-paper",
+  "name": "茶纸",
+  "version": "1.0.0",
+  "light": {
+    "colors": {
+      "paper": "#f3efe4",
+      "raised": "#faf7ef",
+      "raised-2": "#e7e0cf",
+      "ink": "#21241d",
+      "text": "#1c2019",
+      "dim": "#4f5547",
+      "faint": "#6f7666",
+      "hanko": "#2f6b4f",
+      "on-hanko": "#ffffff",
+      "gold": "#83641f",
+      "ok": "#2f7547",
+      "warn": "#8a5c10",
+      "error-text": "#8b241c"
+    }
+  },
+  "dark": {
+    "colors": {
+      "paper": "#151814",
+      "raised": "#1d211b",
+      "raised-2": "#262b23",
+      "ink": "#d6ded1",
+      "text": "#e4ebe0",
+      "dim": "#9aa594",
+      "faint": "#768271",
+      "hanko": "#62b08a",
+      "on-hanko": "#0d1c14",
+      "gold": "#c6ab70",
+      "ok": "#78b48c",
+      "warn": "#d6a85a",
+      "error-text": "#f3c7c1"
+    }
+  }
+}

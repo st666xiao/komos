@@ -1,0 +1,25 @@
+[package]
+name = "komga-scanner"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+md-5 = "=0.10.6"
+anyhow.workspace = true
+komga-archive.workspace = true
+komga-core.workspace = true
+komga-db.workspace = true
+komga-imaging.workspace = true
+komga-jobs.workspace = true
+komga-metadata.workspace = true
+rxing = { version = "=0.9.4", default-features = false, features = ["decoders", "oned", "no_character_set_support"] }
+serde_json.workspace = true
+sqlx.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+chrono = { version = "0.4", default-features = false, features = ["std"] }
+
+[dev-dependencies]
+tempfile.workspace = true
+serde.workspace = true

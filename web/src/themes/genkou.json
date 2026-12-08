@@ -1,0 +1,49 @@
+{
+  "spec": 1,
+  "id": "genkou",
+  "name": "原稿",
+  "version": "1.0.0",
+  "description": "现在的样子",
+  "light": {
+    "colors": {
+      "paper": "#f2ecdd",
+      "raised": "#fbf7ee",
+      "raised-2": "#e7dfcc",
+      "ink": "#1c1c1c",
+      "text": "#1c1c1c",
+      "dim": "#5f594b",
+      "faint": "#8a8471",
+      "hanko": "#d9382c",
+      "on-hanko": "#fff4ec",
+      "gold": "#a07c36",
+      "ok": "#3f8a57",
+      "warn": "#a87414",
+      "error-text": "#8b241c"
+    },
+    "lineAlpha": 0.14,
+    "grid": true,
+    "shadow": "hard"
+  },
+  "dark": {
+    "colors": {
+      "paper": "#161310",
+      "raised": "#201b15",
+      "raised-2": "#2a241c",
+      "ink": "#e8e0cd",
+      "text": "#ece5d3",
+      "dim": "#a39a86",
+      "faint": "#7a7260",
+      "hanko": "#e04536",
+      "on-hanko": "#fff4ec",
+      "gold": "#c9a86a",
+      "ok": "#6fae83",
+      "warn": "#d9a441",
+      "error-text": "#f6c9c2"
+    },
+    "lineAlpha": 0.1,
+    "grid": true,
+    "shadow": "hard"
+  },
+  "headingFont": "serif",
+  "posterRadius": 3
+}

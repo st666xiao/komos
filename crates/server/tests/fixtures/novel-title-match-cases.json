@@ -1,0 +1,420 @@
+{
+  "cleanCases": [
+    {
+      "input": "<font color=\"RED\">凡人修仙传</font>",
+      "expected": "凡人修仙传"
+    },
+    {
+      "input": "  <em>凡人</em> &amp; <b>修仙</b>\u3000",
+      "expected": "凡人 & 修仙"
+    },
+    {
+      "input": "<i>忘语</i>&#39;s",
+      "expected": "忘语's"
+    },
+    {
+      "input": "&#x27;诡秘之主&#x27;&nbsp;",
+      "expected": "'诡秘之主'"
+    },
+    {
+      "input": "<!-- 广告 -->诡秘之主",
+      "expected": "诡秘之主"
+    },
+    {
+      "input": "数学 < 3 与 <测试> 和 <123>",
+      "expected": "数学 < 3 与 <测试> 和 <123>"
+    },
+    {
+      "input": "a < b > c",
+      "expected": "a < b > c"
+    },
+    {
+      "input": "a<b",
+      "expected": "a<b"
+    },
+    {
+      "input": "&lt;3 诡秘之主",
+      "expected": "<3 诡秘之主"
+    },
+    {
+      "input": "<a title=\"a>b\">诡秘之主</a>",
+      "expected": "诡秘之主"
+    }
+  ],
+  "normalizeCases": [
+    {
+      "input": "［武侠］蛊真人",
+      "normalized": "蛊真人",
+      "baseNormalized": "蛊真人",
+      "strippedTrailingBracket": false
+    },
+    {
+      "input": "[武侠]蛊真人",
+      "normalized": "蛊真人",
+      "baseNormalized": "蛊真人",
+      "strippedTrailingBracket": false
+    },
+    {
+      "input": "[玄幻]凡人修仙传",
+      "normalized": "凡人修仙传",
+      "baseNormalized": "凡人修仙传",
+      "strippedTrailingBracket": false
+    },
+    {
+      "input": "【仙侠】 凡人修仙传",
+      "normalized": "凡人修仙传",
+      "baseNormalized": "凡人修仙传",
+      "strippedTrailingBracket": false
+    },
+    {
+      "input": "[玄幻小说]凡人修仙传",
+      "normalized": "凡人修仙传",
+      "baseNormalized": "凡人修仙传",
+      "strippedTrailingBracket": false
+    },
+    {
+      "input": "凡人修仙传（杨洋、金晨主演同名影视原著）",
+      "normalized": "凡人修仙传",
+      "baseNormalized": "凡人修仙传(杨洋、金晨主演同名影视原著)",
+      "strippedTrailingBracket": true
+    },
+    {
+      "input": "凡人修仙传 (精校版)",
+      "normalized": "凡人修仙传",
+      "baseNormalized": "凡人修仙传(精校版)",
+      "strippedTrailingBracket": true
+    },
+    {
+      "input": "凡人修仙传【连载中】",
+      "normalized": "凡人修仙传",
+      "baseNormalized": "凡人修仙传【连载中】",
+      "strippedTrailingBracket": true
+    },
+    {
+      "input": "诡 秘 之 主",
+      "normalized": "诡秘之主",
+      "baseNormalized": "诡秘之主",
+      "strippedTrailingBracket": false
+    },
+    {
+      "input": "诡秘 之主",
+      "normalized": "诡秘之主",
+      "baseNormalized": "诡秘之主",
+      "strippedTrailingBracket": false
+    },
+    {
+      "input": "《诡秘之主》",
+      "normalized": "诡秘之主",
+      "baseNormalized": "诡秘之主",
+      "strippedTrailingBracket": false
+    },
+    {
+      "input": "「诡秘之主」",
+      "normalized": "诡秘之主",
+      "baseNormalized": "诡秘之主",
+      "strippedTrailingBracket": false
+    },
+    {
+      "input": "《甲》与《乙》",
+      "normalized": "《甲》与《乙》",
+      "baseNormalized": "《甲》与《乙》",
+      "strippedTrailingBracket": false
+    },
+    {
+      "input": "Ｈａｒｒｙ   Ｐｏｔｔｅｒ",
+      "normalized": "harry potter",
+      "baseNormalized": "harry potter",
+      "strippedTrailingBracket": false
+    },
+    {
+      "input": "詭秘之主",
+      "normalized": "詭秘之主",
+      "baseNormalized": "詭秘之主",
+      "strippedTrailingBracket": false
+    },
+    {
+      "input": "[同人]诡秘之主",
+      "normalized": "[同人]诡秘之主",
+      "baseNormalized": "[同人]诡秘之主",
+      "strippedTrailingBracket": false
+    },
+    {
+      "input": "[诡秘之主]午夜提灯",
+      "normalized": "[诡秘之主]午夜提灯",
+      "baseNormalized": "[诡秘之主]午夜提灯",
+      "strippedTrailingBracket": false
+    },
+    {
+      "input": "（凡人修仙传）",
+      "normalized": "(凡人修仙传)",
+      "baseNormalized": "(凡人修仙传)",
+      "strippedTrailingBracket": false
+    },
+    {
+      "input": "凡人修仙传（仙界篇）",
+      "normalized": "凡人修仙传(仙界篇)",
+      "baseNormalized": "凡人修仙传(仙界篇)",
+      "strippedTrailingBracket": false
+    },
+    {
+      "input": "诡秘之主（同人）",
+      "normalized": "诡秘之主(同人)",
+      "baseNormalized": "诡秘之主(同人)",
+      "strippedTrailingBracket": false
+    },
+    {
+      "input": "凡人修仙传（第一部）",
+      "normalized": "凡人修仙传(第一部)",
+      "baseNormalized": "凡人修仙传(第一部)",
+      "strippedTrailingBracket": false
+    },
+    {
+      "input": "凡人修仙传（第2卷）",
+      "normalized": "凡人修仙传(第2卷)",
+      "baseNormalized": "凡人修仙传(第2卷)",
+      "strippedTrailingBracket": false
+    },
+    {
+      "input": "凡人修仙传（第3季）",
+      "normalized": "凡人修仙传(第3季)",
+      "baseNormalized": "凡人修仙传(第3季)",
+      "strippedTrailingBracket": false
+    },
+    {
+      "input": "凡人修仙传（上）",
+      "normalized": "凡人修仙传(上)",
+      "baseNormalized": "凡人修仙传(上)",
+      "strippedTrailingBracket": false
+    },
+    {
+      "input": "凡人修仙传（下册）",
+      "normalized": "凡人修仙传(下册)",
+      "baseNormalized": "凡人修仙传(下册)",
+      "strippedTrailingBracket": false
+    },
+    {
+      "input": "凡人修仙传（精校版）（番外）",
+      "normalized": "凡人修仙传(精校版)(番外)",
+      "baseNormalized": "凡人修仙传(精校版)(番外)",
+      "strippedTrailingBracket": false
+    },
+    {
+      "input": "凡人修仙传（全集）（精校版）",
+      "normalized": "凡人修仙传(全集)",
+      "baseNormalized": "凡人修仙传(全集)(精校版)",
+      "strippedTrailingBracket": true
+    }
+  ],
+  "matchCases": [
+    {
+      "target": "蛊真人",
+      "candidate": "[武侠]蛊真人",
+      "expected": "loose"
+    },
+    {
+      "target": "凡人修仙传",
+      "candidate": "[玄幻]凡人修仙传",
+      "expected": "loose"
+    },
+    {
+      "target": "凡人修仙传",
+      "candidate": "凡人修仙传（杨洋、金晨主演同名影视原著）",
+      "expected": "loose"
+    },
+    {
+      "target": "诡秘之主",
+      "candidate": "诡 秘 之 主",
+      "expected": "loose"
+    },
+    {
+      "target": "诡秘之主",
+      "candidate": "诡秘 之主",
+      "expected": "loose"
+    },
+    {
+      "target": "诡秘之主",
+      "candidate": "<font color=\"RED\">诡秘之主</font>",
+      "expected": "exact"
+    },
+    {
+      "target": "诡秘之主",
+      "candidate": "《诡秘之主》",
+      "expected": "loose"
+    },
+    {
+      "target": "诡秘之主",
+      "candidate": "「诡秘之主」",
+      "expected": "loose"
+    },
+    {
+      "target": "Re:Zero",
+      "candidate": "ｒｅ：ｚｅｒｏ",
+      "expected": "loose"
+    },
+    {
+      "target": "凡人修仙传",
+      "candidate": "凡人修仙传之五行灵根开始",
+      "expected": null
+    },
+    {
+      "target": "凡人修仙传",
+      "candidate": "小小凡人修仙传",
+      "expected": null
+    },
+    {
+      "target": "凡人修仙传",
+      "candidate": "凡人修仙传仙界篇",
+      "expected": null
+    },
+    {
+      "target": "凡人修仙传",
+      "candidate": "凡人修仙传（仙界篇）",
+      "expected": null
+    },
+    {
+      "target": "诡秘之主",
+      "candidate": "诡秘之主同人（全）",
+      "expected": null
+    },
+    {
+      "target": "诡秘之主",
+      "candidate": "诡秘之主（同人）",
+      "expected": null
+    },
+    {
+      "target": "诡秘之主",
+      "candidate": "诡秘之主修改版",
+      "expected": null
+    },
+    {
+      "target": "诡秘之主",
+      "candidate": "诡秘之主：瑶光",
+      "expected": null
+    },
+    {
+      "target": "诡秘之主",
+      "candidate": "[诡秘之主]午夜提灯",
+      "expected": null
+    },
+    {
+      "target": "蛊真人",
+      "candidate": "蛊真人之齐天传",
+      "expected": null
+    },
+    {
+      "target": "蛊真人",
+      "candidate": "苗疆往事：蛊真人",
+      "expected": null
+    },
+    {
+      "target": "诡秘之主",
+      "candidate": "詭秘之主",
+      "expected": null
+    },
+    {
+      "target": "诡秘之主",
+      "candidate": "[同人]诡秘之主",
+      "expected": null
+    },
+    {
+      "target": "凡人修仙传",
+      "candidate": "凡人修仙传（番外）",
+      "expected": null
+    },
+    {
+      "target": "凡人修仙传",
+      "candidate": "凡人修仙传（续）",
+      "expected": null
+    },
+    {
+      "target": "凡人修仙传",
+      "candidate": "凡人修仙传（外传）",
+      "expected": null
+    },
+    {
+      "target": "凡人修仙传",
+      "candidate": "凡人修仙传（前传）",
+      "expected": null
+    },
+    {
+      "target": "凡人修仙传",
+      "candidate": "凡人修仙传（后传）",
+      "expected": null
+    },
+    {
+      "target": "凡人修仙传",
+      "candidate": "凡人修仙传（修改版）",
+      "expected": null
+    },
+    {
+      "target": "凡人修仙传",
+      "candidate": "凡人修仙传（加料版）",
+      "expected": null
+    },
+    {
+      "target": "凡人修仙传",
+      "candidate": "凡人修仙传（漫画）",
+      "expected": null
+    },
+    {
+      "target": "凡人修仙传",
+      "candidate": "凡人修仙传（动漫）",
+      "expected": null
+    },
+    {
+      "target": "凡人修仙传",
+      "candidate": "凡人修仙传（有声小说）",
+      "expected": null
+    },
+    {
+      "target": "凡人修仙传",
+      "candidate": "凡人修仙传（广播剧）",
+      "expected": null
+    },
+    {
+      "target": "凡人修仙传",
+      "candidate": "凡人修仙传（短篇）",
+      "expected": null
+    },
+    {
+      "target": "凡人修仙传",
+      "candidate": "凡人修仙传（第一部）",
+      "expected": null
+    },
+    {
+      "target": "凡人修仙传",
+      "candidate": "凡人修仙传（第2卷）",
+      "expected": null
+    },
+    {
+      "target": "凡人修仙传",
+      "candidate": "凡人修仙传（第3季）",
+      "expected": null
+    },
+    {
+      "target": "凡人修仙传",
+      "candidate": "凡人修仙传（上）",
+      "expected": null
+    },
+    {
+      "target": "凡人修仙传",
+      "candidate": "凡人修仙传（中）",
+      "expected": null
+    },
+    {
+      "target": "凡人修仙传",
+      "candidate": "凡人修仙传（下）",
+      "expected": null
+    },
+    {
+      "target": "凡人修仙传",
+      "candidate": "凡人修仙传（上册）",
+      "expected": null
+    },
+    {
+      "target": "凡人修仙传",
+      "candidate": "凡人修仙传（卷下）",
+      "expected": null
+    }
+  ]
+}

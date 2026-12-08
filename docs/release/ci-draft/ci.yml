@@ -1,0 +1,63 @@
+name: CI
+
+'on':
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  rust:
+    name: Rust
+    runs-on: ubuntu-24.04
+    # 与 Docker 镜像使用同一 Debian 版本和原生库。
+    container: rust:1-bookworm
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install native test dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates curl libvips-dev libarchive-dev python3
+      - name: Install PDFium
+        # 固定版本和校验值与 Dockerfile 的 linux/amd64 下载一致。
+        run: |
+          pdfium_dir="$RUNNER_TEMP/pdfium"
+          mkdir -p "$pdfium_dir"
+          curl -fsSL --retry 3 -o "$pdfium_dir/pdfium.tgz" \
+            https://github.com/bblanchon/pdfium-binaries/releases/download/chromium/8152/pdfium-linux-x64.tgz
+          echo "384ab5c51882408a143a21f9c14dcd2caf1f75280ae41c554d0489b46c3dba9f  $pdfium_dir/pdfium.tgz" | sha256sum -c -
+          tar -xzf "$pdfium_dir/pdfium.tgz" -C "$pdfium_dir" lib/libpdfium.so
+          echo "KOMGA_RS_PDFIUM_LIBRARY=$pdfium_dir/lib/libpdfium.so" >> "$GITHUB_ENV"
+      - name: Install Rust components
+        run: rustup component add rustfmt clippy
+      - name: Check formatting
+        run: cargo fmt --check
+      - name: Run Clippy
+        run: cargo clippy --workspace -- -D warnings
+      - name: Run Rust tests
+        run: cargo test --workspace
+
+  web:
+    name: Web
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Build and test web
+        run: npm ci && npm run build && npm run test:unit

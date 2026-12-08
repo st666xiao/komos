@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "id": "fake-rust",
+  "name": "合成假站（Rust）",
+  "version": "0.1.0",
+  "description": "测试用的合成插件",
+  "author": "komga-rs",
+  "license": "MIT",
+  "kind": "source",
+  "languages": [
+    "zh"
+  ],
+  "wit": "0.1",
+  "wasm": {
+    "sha256": "3339ebf284c915d45c2620a645791417ef0b54ed705b3755db3534158242b035",
+    "size": 121051
+  },
+  "permissions": {
+    "domains": [
+      "site.test",
+      "*.img.test"
+    ],
+    "insecureHttp": true,
+    "storage": true,
+    "secrets": true
+  },
+  "login": {
+    "fields": [
+      {
+        "id": "user",
+        "label": "账号"
+      },
+      {
+        "id": "password",
+        "label": "密码",
+        "secret": true
+      }
+    ]
+  }
+}

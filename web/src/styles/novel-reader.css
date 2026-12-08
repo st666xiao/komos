@@ -1,0 +1,686 @@
+.novel-reader {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  --epub-dim: #a39a86;
+  --epub-faint: #7a7260;
+  --epub-rule: #3a3228;
+  --epub-panel: #161310;
+  --epub-hanko: #e04536;
+  --nr-ok: #3f8a57;
+  background: var(--epub-page);
+  color: var(--epub-ink);
+  font-family: var(--sans);
+}
+
+.novel-reader[data-reader-theme="paper"] {
+  --epub-dim: #5f594b;
+  --epub-faint: #8a8471;
+  --epub-rule: #cfc6b0;
+  --epub-hanko: #d9382c;
+  --epub-panel: #f2ecdd;
+}
+
+.novel-reader[data-reader-theme="sepia"] {
+  --epub-dim: #6b5a3f;
+  --epub-faint: #8f7d5e;
+  --epub-rule: #c4b28c;
+  --epub-hanko: #c73428;
+  --epub-panel: #e8dbbc;
+}
+
+.novel-reader .nr-status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 14px;
+  padding: 24px;
+  background: var(--epub-page);
+  color: var(--epub-ink);
+}
+
+.novel-reader .nr-status-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.novel-reader .nr-status button {
+  border: 1px solid var(--epub-rule);
+  padding: 6px 12px;
+  font-size: 13px;
+  color: var(--epub-ink);
+}
+
+.novel-reader .nr-hairline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--epub-rule);
+  z-index: 6;
+  pointer-events: none;
+}
+
+.novel-reader .nr-hairline i {
+  display: block;
+  height: 100%;
+  background: var(--epub-hanko);
+}
+
+.novel-reader .nr-hairline-label {
+  position: absolute;
+  right: 14px;
+  bottom: 8px;
+  font: 10px var(--mono);
+  color: var(--epub-faint);
+  letter-spacing: .1em;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.novel-reader .nr-chrome {
+  position: absolute;
+  z-index: 20;
+  transition: transform .28s cubic-bezier(.2, .8, .2, 1), opacity .2s;
+}
+
+.novel-reader .nr-mast {
+  position: relative;
+  background: var(--epub-page);
+  color: var(--epub-ink);
+  padding: 8px 24px;
+  border-bottom: 3px double var(--epub-ink);
+  transform: translateY(-100%);
+}
+
+.novel-reader .nr-ruler {
+  position: relative;
+  height: 74px;
+  background: var(--epub-page);
+  color: var(--epub-ink);
+  border-top: 3px double var(--epub-ink);
+  transform: translateY(100%);
+}
+
+.novel-reader.show .nr-mast,
+.novel-reader.show .nr-ruler {
+  transform: none;
+}
+
+.novel-reader .nr-mast-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font: 600 10px var(--mono);
+  letter-spacing: .14em;
+  color: var(--epub-dim);
+  border-bottom: 1px solid var(--epub-ink);
+  padding-bottom: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.novel-reader .nr-mast-title {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding-top: 5px;
+  min-width: 0;
+}
+
+.novel-reader .nr-back {
+  font-size: 20px;
+  min-width: 28px;
+  min-height: 28px;
+  flex: none;
+  color: var(--epub-ink);
+}
+
+.novel-reader .nr-mast-title h1 {
+  font: 900 clamp(17px, 2.2vw, 24px) var(--serif);
+  letter-spacing: .12em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin: 0;
+}
+
+.novel-reader .nr-mast-title small {
+  font-size: 12px;
+  color: var(--epub-dim);
+  letter-spacing: .1em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.novel-reader .nr-tl {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  letter-spacing: .08em;
+  white-space: nowrap;
+}
+
+.novel-reader .nr-tl button {
+  min-width: 28px;
+  min-height: 28px;
+  padding: 2px 6px;
+  color: var(--epub-ink);
+}
+
+.novel-reader .nr-tl button[aria-pressed="true"] {
+  border-bottom: 2px solid var(--epub-hanko);
+}
+
+.novel-reader .nr-sync[data-sync="synced"] { color: var(--nr-ok); }
+.novel-reader .nr-sync[data-sync="syncing"] { color: #9a6c22; }
+.novel-reader .nr-sync[data-sync="error"] { color: var(--epub-hanko); }
+
+.novel-reader .nr-stage {
+  position: relative;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+  touch-action: pan-y;
+}
+
+.novel-reader .nr-viewport {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.novel-reader .nr-viewport.paginated {
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  overflow: hidden;
+}
+
+.novel-reader .nr-columns-clip {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.novel-reader .nr-columns {
+  height: 100%;
+  column-fill: auto;
+}
+
+.novel-reader .nr-viewport.scroll {
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.novel-reader .nr-scroll-inner {
+  margin: 0 auto;
+  padding-top: 28px;
+  padding-bottom: 64px;
+}
+
+.novel-reader .nr-chapter-head {
+  font: 600 1.32em var(--serif);
+  letter-spacing: .08em;
+  margin: 0 0 24px;
+  text-align: center;
+  color: var(--epub-ink);
+  break-after: avoid;
+}
+
+.novel-reader .nr-chapter-head small {
+  display: block;
+  font: 600 11px var(--mono);
+  color: var(--epub-dim);
+  letter-spacing: .16em;
+  margin-bottom: 6px;
+}
+
+.novel-reader .nr-p {
+  text-indent: 2em;
+  margin: 0 0 .55em;
+  text-align: justify;
+  overflow-wrap: anywhere;
+}
+
+.novel-reader .nr-scroll-foot {
+  display: flex;
+  gap: 12px;
+  margin-top: 32px;
+  padding-top: 16px;
+  border-top: 1px solid var(--epub-rule);
+}
+
+.novel-reader .nr-loading-bar {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 5px 12px;
+  background: var(--epub-panel);
+  border: 1px solid var(--epub-rule);
+  font: 12px var(--mono);
+  color: var(--epub-dim);
+  z-index: 15;
+}
+
+.novel-reader .nr-ruler-track {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  top: 8px;
+  height: 24px;
+}
+
+.novel-reader .nr-ruler-ticks {
+  position: absolute;
+  inset: 2px 0 0;
+  height: 20px;
+  background: repeating-linear-gradient(90deg, var(--epub-ink) 0 1px, transparent 1px 100%) 0 100%/1% 6px repeat-x;
+}
+
+.novel-reader .nr-ruler-cached {
+  position: absolute;
+  left: 0;
+  top: 20px;
+  height: 3px;
+  background: var(--nr-ok);
+  pointer-events: none;
+}
+
+.novel-reader .nr-ruler-cursor {
+  position: absolute;
+  top: -3px;
+  height: 34px;
+  border-left: 2px solid var(--epub-hanko);
+  pointer-events: none;
+}
+
+.novel-reader .nr-ruler-cursor b {
+  position: absolute;
+  top: 20px;
+  left: 5px;
+  font: 700 11px var(--mono);
+  color: var(--epub-hanko);
+  white-space: nowrap;
+}
+
+.novel-reader .nr-ruler-track input[type="range"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  margin: 0;
+  opacity: .001;
+  cursor: ew-resize;
+}
+
+.novel-reader .nr-ruler-foot {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font: 600 10px var(--mono);
+  letter-spacing: .1em;
+  color: var(--epub-dim);
+  white-space: nowrap;
+}
+
+.novel-reader .nr-ruler-foot .g {
+  color: var(--nr-ok);
+}
+
+.novel-reader .nr-ruler-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.novel-reader .nr-ruler-nav button {
+  min-width: 24px;
+  min-height: 22px;
+  border: 1px solid var(--epub-rule);
+  padding: 0 6px;
+  color: var(--epub-ink);
+}
+
+.novel-reader .nr-drawer {
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 380px;
+  background: var(--epub-panel);
+  border-left: 2px solid var(--epub-ink);
+  color: var(--epub-ink);
+  transform: translateX(105%);
+  display: flex;
+  flex-direction: column;
+  z-index: 30;
+}
+
+.novel-reader .nr-drawer.open {
+  transform: none;
+  box-shadow: -8px 0 0 rgba(0, 0, 0, .25);
+}
+
+@media (min-width: 1100px) {
+  .novel-reader.drawer-open .nr-mast,
+  .novel-reader.drawer-open .nr-stage,
+  .novel-reader.drawer-open .nr-ruler {
+    padding-right: 380px;
+  }
+  .novel-reader.drawer-open .nr-ruler-track,
+  .novel-reader.drawer-open .nr-ruler-foot {
+    right: 404px;
+  }
+}
+
+.novel-reader .nr-dtabs {
+  display: flex;
+  border-bottom: 1px solid var(--epub-rule);
+}
+
+.novel-reader .nr-dtabs button {
+  flex: 1;
+  padding: 13px 0;
+  font-size: 13px;
+  color: var(--epub-dim);
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+
+.novel-reader .nr-dtabs button[aria-selected="true"] {
+  color: var(--epub-ink);
+  border-color: var(--epub-hanko);
+}
+
+.novel-reader .nr-dtabs .nr-drawer-x {
+  flex: none;
+  width: 48px;
+  font-size: 20px;
+}
+
+.novel-reader .nr-dbody {
+  flex: 1;
+  overflow: auto;
+  padding: 16px 18px 28px;
+}
+
+.novel-reader .nr-dsec {
+  margin-bottom: 20px;
+}
+
+.novel-reader .nr-dsec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.novel-reader .nr-dsec h3 {
+  font: 11px var(--mono);
+  letter-spacing: .16em;
+  color: var(--epub-faint);
+  font-weight: 400;
+  margin-bottom: 8px;
+}
+
+.novel-reader .nr-dsec-head h3 {
+  margin-bottom: 0;
+}
+
+.novel-reader .nr-dnote {
+  font-size: 12px;
+  color: var(--epub-dim);
+  line-height: 1.7;
+  margin-top: 10px;
+}
+
+.novel-reader .nr-toc-segs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.novel-reader .nr-toc-vol {
+  font: 11px var(--mono);
+  letter-spacing: .12em;
+  color: var(--epub-dim);
+  padding: 12px 0 4px;
+}
+
+.novel-reader .nr-toc a {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--epub-rule);
+  font-size: 13px;
+  color: var(--epub-ink);
+  text-decoration: none;
+  min-width: 0;
+}
+
+.novel-reader .nr-toc-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.novel-reader .nr-toc a .n {
+  margin-left: auto;
+  font: 10px var(--mono);
+  color: var(--epub-hanko);
+  flex: none;
+}
+
+.novel-reader .nr-toc a.read {
+  color: var(--epub-faint);
+}
+
+.novel-reader .nr-toc a.now {
+  color: var(--epub-hanko);
+  font-weight: 600;
+}
+
+.novel-reader .nr-toc .c {
+  color: var(--nr-ok);
+  font: 10px var(--mono);
+  margin-left: auto;
+  flex: none;
+}
+
+.novel-reader .nr-toc a.now .c {
+  margin-left: 0;
+}
+
+.novel-reader .nr-toc-foot {
+  margin-top: 14px;
+}
+
+.novel-reader .nr-rule {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--epub-rule);
+  font-size: 13px;
+  align-items: center;
+}
+
+.novel-reader .nr-rule.is-disabled {
+  color: var(--epub-faint);
+  opacity: .68;
+}
+
+.novel-reader .nr-rule code {
+  font: 11px var(--mono);
+  color: var(--epub-dim);
+  grid-column: 1 / -1;
+  word-break: break-all;
+}
+
+.novel-reader .nr-tier-tag {
+  display: inline-block;
+  font: 10px var(--mono);
+  color: var(--epub-dim);
+  border: 1px solid var(--epub-rule);
+  padding: 0 5px;
+  margin-right: 6px;
+}
+
+.novel-reader .nr-submeta {
+  display: block;
+  font: 11px var(--mono);
+  color: var(--epub-dim);
+}
+.novel-reader .nr-swap-confirm {
+  grid-column: 1 / -1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  border: 1px dashed var(--epub-rule);
+  font-size: 12px;
+  color: var(--epub-dim);
+  overflow-wrap: anywhere;
+}
+.novel-reader .nr-swap-confirm-msg { min-width: 0; flex: 1 1 180px; }
+.novel-reader .nr-swap-confirm-acts { display: flex; gap: 6px; flex-wrap: wrap; }
+
+.novel-reader .nr-del-link {
+  margin-left: 8px;
+  font-size: 11px;
+  color: var(--epub-hanko);
+  text-decoration: underline;
+}
+
+.novel-reader .nr-from-source {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.novel-reader .nr-from-source select {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--epub-rule);
+  background: transparent;
+  color: var(--epub-ink);
+  font-size: 12px;
+}
+
+.novel-reader .nr-override-bar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 1px dashed var(--epub-rule);
+  font-size: 12px;
+  color: var(--epub-dim);
+}
+
+.novel-reader .nr-rule-form .fld input {
+  height: 36px;
+  background: transparent;
+  color: var(--epub-ink);
+  border-color: var(--epub-rule);
+}
+
+.novel-reader .nr-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--epub-dim);
+  margin-bottom: 10px;
+}
+
+.novel-reader .nr-toast {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 40;
+  background: var(--epub-page);
+  color: var(--epub-ink);
+  border: 1px solid var(--epub-ink);
+  padding: 8px 14px;
+  font: 600 12px var(--mono);
+  letter-spacing: .12em;
+  pointer-events: none;
+  box-shadow: 4px 4px 0 rgba(0, 0, 0, .35);
+}
+
+@media (max-width: 700px) {
+  .novel-reader .nr-mast {
+    padding: 6px 12px;
+  }
+
+  .novel-reader .nr-mast-title small,
+  .novel-reader .nr-tl-txt {
+    display: none;
+  }
+
+  .novel-reader .nr-tl {
+    gap: 6px;
+    font-size: 14px;
+  }
+
+  .novel-reader .nr-ruler {
+    height: 88px;
+  }
+
+  .novel-reader .nr-ruler-track {
+    left: 12px;
+    right: 12px;
+  }
+
+  .novel-reader .nr-ruler-foot {
+    left: 12px;
+    right: 12px;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    bottom: 6px;
+  }
+
+  .novel-reader .nr-drawer {
+    width: 100%;
+    top: auto;
+    height: 72%;
+    border-left: 0;
+    border-top: 2px solid var(--epub-ink);
+    transform: translateY(105%);
+  }
+
+  .novel-reader .nr-drawer.open {
+    transform: none;
+  }
+}

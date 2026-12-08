@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "id": "bad",
+  "name": "坏插件",
+  "version": "0.1.0",
+  "description": "测试用的合成插件",
+  "author": "komga-rs",
+  "license": "MIT",
+  "kind": "source",
+  "languages": [
+    "zh"
+  ],
+  "wit": "0.1",
+  "wasm": {
+    "sha256": "3169a5ac7087af482e54c356ffcc9817b10fa9a58cae7566bf44db83f5625629",
+    "size": 47488
+  },
+  "permissions": {
+    "domains": [
+      "site.test",
+      "private.test"
+    ],
+    "insecureHttp": true,
+    "storage": true,
+    "secrets": true
+  }
+}

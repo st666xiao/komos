@@ -1,0 +1,9 @@
+{
+  "name": "rr-source-template",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild source.ts --bundle --format=esm --target=es2022 --external:rr:source/* --outfile=source.mjs && componentize-qjs --sync --stub-wasi --opt-size -w ../../wit -n source-plugin -j source.mjs -o source.wasm"
+  },
+  "devDependencies": { "componentize-qjs": "0.6.1", "esbuild": "0.28.2" }
+}

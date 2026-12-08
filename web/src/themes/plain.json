@@ -1,0 +1,49 @@
+{
+  "spec": 1,
+  "id": "plain",
+  "name": "素净",
+  "version": "1.0.0",
+  "description": "中性色，没有硬阴影",
+  "light": {
+    "colors": {
+      "paper": "#f7f7f5",
+      "raised": "#ffffff",
+      "raised-2": "#ebebe8",
+      "ink": "#3a3d40",
+      "text": "#202224",
+      "dim": "#5c6064",
+      "faint": "#777b7f",
+      "hanko": "#b92f25",
+      "on-hanko": "#ffffff",
+      "gold": "#85661f",
+      "ok": "#2f7547",
+      "warn": "#8a5c10",
+      "error-text": "#8b241c"
+    },
+    "lineAlpha": 0.14,
+    "grid": false,
+    "shadow": "none"
+  },
+  "dark": {
+    "colors": {
+      "paper": "#17181a",
+      "raised": "#1f2123",
+      "raised-2": "#292c2f",
+      "ink": "#c9ccd0",
+      "text": "#e6e7e8",
+      "dim": "#a4a8ac",
+      "faint": "#7f8489",
+      "hanko": "#e5584a",
+      "on-hanko": "#1a0d0b",
+      "gold": "#c7ab74",
+      "ok": "#78b48c",
+      "warn": "#d6a85a",
+      "error-text": "#f3c7c1"
+    },
+    "lineAlpha": 0.12,
+    "grid": false,
+    "shadow": "none"
+  },
+  "headingFont": "serif",
+  "posterRadius": 3
+}

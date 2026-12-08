@@ -1,0 +1,183 @@
+package rr:source@0.1.0;
+
+/// Shared records. Every id is opaque to the host: it is stored, sent back and never parsed.
+interface types {
+  record item {
+    id: string,
+    title: string,
+    subtitle: option<string>,
+    cover: option<string>,
+  }
+  record listing {
+    items: list<item>,
+    /// Ask for the next page only when this is true.
+    has-more: bool,
+  }
+  record section {
+    id: string,
+    title: string,
+  }
+  enum direction { auto, left-to-right, right-to-left, vertical }
+  record detail {
+    item: item,
+    summary: string,
+    authors: list<string>,
+    tags: list<string>,
+    /// Free text such as "ongoing"; shown as is.
+    status: option<string>,
+    direction: direction,
+  }
+  record chapter {
+    id: string,
+    title: string,
+    /// Volume or scanlation group, used to group the list.
+    group: option<string>,
+    /// Unix seconds.
+    published: option<s64>,
+  }
+  /// Copy `w` x `h` pixels from (src-x, src-y) of the downloaded image to (dst-x, dst-y).
+  record tile {
+    src-x: u32,
+    src-y: u32,
+    dst-x: u32,
+    dst-y: u32,
+    w: u32,
+    h: u32,
+  }
+  record page {
+    url: string,
+    /// Extra request headers for this image, e.g. Referer.
+    headers: list<tuple<string, string>>,
+    /// Empty when the image is not scrambled.
+    tiles: list<tile>,
+  }
+  variant source-error {
+    network(string),
+    denied(string),
+    parse(string),
+    limit(string),
+    not-found(string),
+    login-required(string),
+    other(string),
+  }
+}
+
+/// Only domains declared in the manifest. Redirects are followed and checked by the host.
+interface host-http {
+  use types.{source-error};
+  record request {
+    method: string,
+    url: string,
+    headers: list<tuple<string, string>>,
+    body: option<list<u8>>,
+  }
+  record response {
+    status: u16,
+    /// After redirects.
+    url: string,
+    headers: list<tuple<string, string>>,
+    body: list<u8>,
+  }
+  record text-response {
+    status: u16,
+    url: string,
+    headers: list<tuple<string, string>>,
+    text: string,
+  }
+  fetch: func(req: request) -> result<response, source-error>;
+  /// Decoded with the charset of the response, UTF-8 when it names none.
+  fetch-text: func(req: request) -> result<text-response, source-error>;
+}
+
+interface host-html {
+  use types.{source-error};
+  record field {
+    /// Relative to the row; empty for the row itself.
+    css: string,
+    /// The attribute to read; none for the text.
+    attr: option<string>,
+  }
+  resource document {
+    parse: static func(html: string) -> result<document, source-error>;
+    texts: func(css: string) -> result<list<string>, source-error>;
+    attrs: func(css: string, name: string) -> result<list<string>, source-error>;
+    /// One entry per element matching `css`, one column per field; none when a field has no match.
+    rows: func(css: string, fields: list<field>) -> result<list<list<option<string>>>, source-error>;
+  }
+}
+
+interface host-crypto {
+  enum block-mode { cbc, ecb }
+  md5: func(data: list<u8>) -> list<u8>;
+  sha1: func(data: list<u8>) -> list<u8>;
+  sha256: func(data: list<u8>) -> list<u8>;
+  hmac-sha256: func(key: list<u8>, data: list<u8>) -> list<u8>;
+  /// AES-128/192/256 by key length, PKCS#7 padding. `iv` is ignored for ECB.
+  aes-decrypt: func(mode: block-mode, key: list<u8>, iv: list<u8>, data: list<u8>) -> result<list<u8>, string>;
+  aes-encrypt: func(mode: block-mode, key: list<u8>, iv: list<u8>, data: list<u8>) -> result<list<u8>, string>;
+}
+
+interface host-encoding {
+  /// Accepts the standard and the URL-safe alphabet, with or without padding.
+  base64-decode: func(text: string) -> result<list<u8>, string>;
+  base64-encode: func(data: list<u8>) -> string;
+  hex-decode: func(text: string) -> result<list<u8>, string>;
+  hex-encode: func(data: list<u8>) -> string;
+  /// `charset` is a WHATWG label such as "utf-8" or "gbk"; bad bytes become U+FFFD.
+  decode-text: func(data: list<u8>, charset: string) -> result<string, string>;
+  encode-text: func(text: string, charset: string) -> result<list<u8>, string>;
+  /// Percent-encodes everything outside A-Z a-z 0-9 - _ . ~
+  url-encode: func(text: string) -> string;
+  url-decode: func(text: string) -> string;
+}
+
+interface host-env {
+  enum level { debug, info, warn, error }
+  log: func(level: level, message: string);
+  /// Counts against the time limit of the call.
+  sleep: func(milliseconds: u32);
+  /// Unix milliseconds.
+  now: func() -> u64;
+  /// At most 1024 bytes.
+  random: func(len: u32) -> list<u8>;
+}
+
+/// Plain key/value data that survives between calls. Needs permissions.storage.
+interface host-storage {
+  use types.{source-error};
+  get: func(key: string) -> result<option<string>, source-error>;
+  set: func(key: string, value: string) -> result<_, source-error>;
+  remove: func(key: string) -> result<_, source-error>;
+}
+
+/// Tokens and the like, encrypted at rest. Needs permissions.secrets; denied when the server has no key.
+interface host-secrets {
+  use types.{source-error};
+  get: func(key: string) -> result<option<string>, source-error>;
+  set: func(key: string, value: string) -> result<_, source-error>;
+  remove: func(key: string) -> result<_, source-error>;
+}
+
+/// Each call runs in a fresh instance: globals never survive. Pages start at 1.
+interface source {
+  use types.{section, listing, detail, chapter, page, source-error};
+  sections: func() -> result<list<section>, source-error>;
+  browse: func(section: string, page: u32) -> result<listing, source-error>;
+  search: func(query: string, page: u32) -> result<listing, source-error>;
+  get-detail: func(item: string) -> result<detail, source-error>;
+  get-chapters: func(item: string) -> result<list<chapter>, source-error>;
+  get-pages: func(item: string, chapter: string) -> result<list<page>, source-error>;
+  /// Fields declared in the manifest. Plugins without login return `other`.
+  login: func(fields: list<tuple<string, string>>) -> result<_, source-error>;
+}
+
+world source-plugin {
+  import host-http;
+  import host-html;
+  import host-crypto;
+  import host-encoding;
+  import host-env;
+  import host-storage;
+  import host-secrets;
+  export source;
+}

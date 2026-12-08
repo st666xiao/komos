@@ -1,0 +1,16 @@
+[package]
+name = "komga-m0f-bench"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+fast_image_resize = "=6.1.0"
+image = { version = "=0.25.10", default-features = false, features = ["png", "jpeg"] }
+rc-zip-sync = "=4.4.2"
+rusqlite = { version = "=0.43.0", features = ["bundled"] }
+serde_json = "=1.0.154"
+tantivy = "=0.27.0"
+zip = { version = "=9.7.3", default-features = false, features = ["deflate"] }

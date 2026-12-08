@@ -1,0 +1,19 @@
+[package]
+name = "komga-imaging"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+komga-core.workspace = true
+komga-archive.workspace = true
+tokio.workspace = true
+sqlx.workspace = true
+tracing.workspace = true
+sha2.workspace = true
+hex.workspace = true
+tempfile.workspace = true
+thiserror.workspace = true
+bytes = "1"
+chrono = { version = "0.4", default-features = false, features = ["std"] }
+libloading = "0.8"

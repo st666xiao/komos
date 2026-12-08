@@ -1,0 +1,15 @@
+target/
+node_modules/
+web/dist/
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+cache/
+data/
+.env
+*.cbz
+*.zip
+*.cbr
+*.rar
+*.pdf

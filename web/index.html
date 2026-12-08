@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Komos</title>
+    <script>
+      try {
+        var root = document.documentElement;
+        var p = location.pathname;
+        var isReader = /^\/(?:books\/[^/]+\/read(?:\/epub)?|novel\/books\/[^/]+\/read\/[^/]+)\/?$/.test(p);
+        var isPub = /^\/(?:login|setup)\/?$/.test(p);
+        var saved = localStorage.getItem('komga-theme');
+        var mode = (saved === 'paper' || saved === 'ink') ? saved : (window.matchMedia('(prefers-color-scheme: light)').matches ? 'paper' : 'ink');
+        root.dataset.theme = mode;
+        if (!isReader) {
+          var raw = localStorage.getItem('komga-appearance-paint');
+          if (raw) {
+            var data = JSON.parse(raw);
+            var entry = data && typeof data === 'object' ? (isPub ? data.site : (data.user || data.site)) : null;
+            if (entry && typeof entry === 'object') {
+              var hexRe = /^#[0-9a-f]{6}$/;
+              var rgbaRe = /^(?:transparent|rgba\(\d{1,3}, \d{1,3}, \d{1,3}, (?:0|1|0?\.\d{1,3})\))$/;
+              var shadowRe = /^(?:none|[2-5]px [2-5]px 0 rgba\(\d{1,3}, \d{1,3}, \d{1,3}, 0?\.\d{1,2}\))$/;
+              var colorVars = {
+                '--paper': 1, '--raised': 1, '--raised-2': 1, '--ink': 1, '--text': 1, '--dim': 1,
+                '--faint': 1, '--hanko': 1, '--on-hanko': 1, '--gold': 1, '--ok': 1, '--warn': 1,
+                '--error-text': 1, '--focus': 1
+              };
+              var pairs = entry[mode === 'paper' ? 'light' : 'dark'];
+              if (Array.isArray(pairs)) {
+                for (var i = 0; i < pairs.length; i++) {
+                  var item = pairs[i];
+                  if (!Array.isArray(item) || item.length !== 2) continue;
+                  var k = item[0], v = item[1];
+                  if (typeof k !== 'string' || typeof v !== 'string') continue;
+                  var ok = false;
+                  if (Object.prototype.hasOwnProperty.call(colorVars, k)) ok = hexRe.test(v);
+                  else if (k === '--line' || k === '--grid' || k === '--src-bg') ok = rgbaRe.test(v);
+                  else if (k === '--shadow' || k === '--shadow-sm') ok = shadowRe.test(v);
+                  else if (k === '--serif') ok = (v === 'var(--sans)');
+                  else if (k === '--poster-radius') ok = /^[0-8]px$/.test(v);
+                  if (ok) root.style.setProperty(k, v);
+                }
+              }
+              var meta = document.querySelector('meta[name="theme-color"]');
+              var paperHex = entry[mode === 'paper' ? 'lightPaper' : 'darkPaper'];
+              if (meta && typeof paperHex === 'string' && hexRe.test(paperHex)) meta.content = paperHex;
+              if (!isPub) {
+                if (entry.button === 'thin' || entry.button === 'round') root.dataset.button = entry.button;
+                if (entry.density === 'tight' || entry.density === 'loose') root.dataset.density = entry.density;
+                if (entry.bg === 'plain') root.dataset.bg = 'plain';
+              }
+            }
+          }
+        }
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
