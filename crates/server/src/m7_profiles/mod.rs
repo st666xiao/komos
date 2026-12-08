@@ -27,7 +27,9 @@ use crate::{
         db_error, forbidden, missing,
     },
     error::ApiError,
-    m7_creators::{CreatorKind, load_alias_map, parse_library_ids, push_visible_scope, resolve_creator_group},
+    m7_creators::{
+        CreatorKind, load_alias_map, parse_library_ids, push_visible_scope, resolve_creator_group,
+    },
     state::AppState,
 };
 
@@ -114,7 +116,9 @@ impl CreatorProfilesService {
             .expect("creator profiles HTTP client initialization should not fail");
         Self {
             http_client,
-            pixiv_min_interval: Duration::from_millis(config.creator_profiles.pixiv_min_interval_ms),
+            pixiv_min_interval: Duration::from_millis(
+                config.creator_profiles.pixiv_min_interval_ms,
+            ),
             pixiv_last_call: Mutex::new(None),
             ehtag_sync_lock: Mutex::new(()),
         }
@@ -133,7 +137,8 @@ impl CreatorProfilesService {
 }
 
 pub(crate) fn is_pbs_twimg_host(host: &str) -> bool {
-    host.trim_end_matches('.').eq_ignore_ascii_case("pbs.twimg.com")
+    host.trim_end_matches('.')
+        .eq_ignore_ascii_case("pbs.twimg.com")
 }
 
 pub(crate) fn is_blocked_external_host(host: &str) -> bool {
@@ -344,8 +349,14 @@ pub(crate) fn routes(state: AppState) -> Router<AppState> {
         .route("/api/rr/v1/creator-profiles/missing", get(list_missing))
         .route("/api/rr/v1/creator-profiles/reload", post(reload_profiles))
         .route("/api/rr/v1/creator-profiles/ehtag/sync", post(sync_ehtag))
-        .route("/api/rr/v1/creator-profiles/ehtag/status", get(ehtag_status))
-        .route("/api/rr/v1/creator-profiles/avatars/{hash}", get(serve_avatar))
+        .route(
+            "/api/rr/v1/creator-profiles/ehtag/status",
+            get(ehtag_status),
+        )
+        .route(
+            "/api/rr/v1/creator-profiles/avatars/{hash}",
+            get(serve_avatar),
+        )
         .route(
             "/api/rr/v1/creator-profiles/{kind}/{name}",
             get(get_profile).put(put_profile).delete(delete_profile),
@@ -370,7 +381,10 @@ pub(crate) fn routes(state: AppState) -> Router<AppState> {
             "/api/rr/v1/creator-profiles/{kind}/{name}/candidates/{tag}/reject",
             post(reject_candidate),
         )
-        .route_layer(middleware::from_fn_with_state(state, crate::compat::authenticate))
+        .route_layer(middleware::from_fn_with_state(
+            state,
+            crate::compat::authenticate,
+        ))
 }
 
 pub async fn startup_load(state: &AppState) {
@@ -422,7 +436,9 @@ async fn get_profile(
 ) -> Result<Json<CreatorProfileResponse>, ApiError> {
     let kind = parse_kind(&kind_raw)?;
     let (canonical, _, _) = resolve_creator_group(&state, kind, &name).await?;
-    Ok(Json(store::load_profile_response(&state, kind, &canonical).await?))
+    Ok(Json(
+        store::load_profile_response(&state, kind, &canonical).await?,
+    ))
 }
 
 #[derive(Deserialize)]
@@ -513,10 +529,18 @@ async fn put_profile(
     .await
     .map_err(|e| internal_error(sanitize_error(&e)))?;
 
-    let links_json = serde_json::to_string(&clean_links).map_err(|e| internal_error(e.to_string()))?;
+    let links_json =
+        serde_json::to_string(&clean_links).map_err(|e| internal_error(e.to_string()))?;
     {
-        let mut tx = state.pools.writer.begin_with("BEGIN IMMEDIATE").await.map_err(db_error)?;
-        store::ensure_profile_row(&mut tx, kind, &canonical).await.map_err(db_error)?;
+        let mut tx = state
+            .pools
+            .writer
+            .begin_with("BEGIN IMMEDIATE")
+            .await
+            .map_err(db_error)?;
+        store::ensure_profile_row(&mut tx, kind, &canonical)
+            .await
+            .map_err(db_error)?;
         sqlx::query(
             "UPDATE rr_creator_profile SET
                 user_bio = ?,
@@ -542,7 +566,9 @@ async fn put_profile(
 
     pixiv::maybe_fetch_initial_from_links(&state, kind, &canonical, &clean_links).await;
 
-    Ok(Json(store::load_profile_response(&state, kind, &canonical).await?))
+    Ok(Json(
+        store::load_profile_response(&state, kind, &canonical).await?,
+    ))
 }
 
 async fn put_avatar(
@@ -566,7 +592,8 @@ async fn put_avatar(
 
     let raw_bytes = if is_multipart {
         use axum::extract::FromRequest;
-        let mp: Result<Multipart, MultipartRejection> = Multipart::from_request(request, &state).await;
+        let mp: Result<Multipart, MultipartRejection> =
+            Multipart::from_request(request, &state).await;
         let mut multipart = mp.map_err(|_| bad_request("invalid multipart payload"))?;
         let mut collected: Option<Vec<u8>> = None;
         while let Some(mut field) = multipart
@@ -597,7 +624,8 @@ async fn put_avatar(
         }
         collected.ok_or_else(|| bad_request("missing multipart avatar file"))?
     } else {
-        let Ok(body_bytes) = axum::body::to_bytes(request.into_body(), MAX_AVATAR_UPLOAD_BYTES + 1).await
+        let Ok(body_bytes) =
+            axum::body::to_bytes(request.into_body(), MAX_AVATAR_UPLOAD_BYTES + 1).await
         else {
             return Ok((
                 StatusCode::PAYLOAD_TOO_LARGE,
@@ -630,7 +658,12 @@ async fn put_avatar(
 
     let (hash, resized_jpeg) = store::store_resized_avatar_bytes_and_raw(&state, raw_bytes)
         .await
-        .map_err(|e| bad_request(&format!("failed to process avatar image: {}", sanitize_error(&e))))?;
+        .map_err(|e| {
+            bad_request(&format!(
+                "failed to process avatar image: {}",
+                sanitize_error(&e)
+            ))
+        })?;
 
     let avatar_file = files::sync_avatar_to_dir(&state, kind, &canonical, &resized_jpeg)
         .await
@@ -639,9 +672,8 @@ async fn put_avatar(
     let existing = store::load_profile_row(&state, kind, &canonical).await?;
     let existing_json_file = existing.as_ref().and_then(|r| r.user_json_file.clone());
     let existing_bio = existing.as_ref().and_then(|r| r.user_bio.clone());
-    let existing_links = store::parse_links_json(
-        existing.as_ref().and_then(|r| r.user_links_json.as_deref()),
-    );
+    let existing_links =
+        store::parse_links_json(existing.as_ref().and_then(|r| r.user_links_json.as_deref()));
     let existing_source = existing
         .as_ref()
         .and_then(|r| r.user_source.clone())
@@ -668,8 +700,15 @@ async fn put_avatar(
     .map_err(|e| internal_error(sanitize_error(&e)))?;
 
     {
-        let mut tx = state.pools.writer.begin_with("BEGIN IMMEDIATE").await.map_err(db_error)?;
-        store::ensure_profile_row(&mut tx, kind, &canonical).await.map_err(db_error)?;
+        let mut tx = state
+            .pools
+            .writer
+            .begin_with("BEGIN IMMEDIATE")
+            .await
+            .map_err(db_error)?;
+        store::ensure_profile_row(&mut tx, kind, &canonical)
+            .await
+            .map_err(db_error)?;
         sqlx::query(
             "UPDATE rr_creator_profile SET
                 user_avatar_hash = ?,
@@ -709,7 +748,9 @@ async fn delete_profile(
 
     let existing = store::load_profile_row(&state, kind, &canonical).await?;
     let json_file = existing.as_ref().and_then(|r| r.user_json_file.as_deref());
-    let avatar_file = existing.as_ref().and_then(|r| r.user_avatar_file.as_deref());
+    let avatar_file = existing
+        .as_ref()
+        .and_then(|r| r.user_avatar_file.as_deref());
     files::remove_user_files_from_dir(&state, kind, &canonical, json_file, avatar_file).await;
 
     sqlx::query(
@@ -742,11 +783,7 @@ async fn serve_avatar(
     }
     let path = store::avatar_cache_dir(&state).join(format!("{hash}.jpg"));
     let bytes = tokio::fs::read(&path).await.map_err(|_| missing())?;
-    let mut resp = (
-        [(header::CONTENT_TYPE, "image/jpeg")],
-        Body::from(bytes),
-    )
-        .into_response();
+    let mut resp = ([(header::CONTENT_TYPE, "image/jpeg")], Body::from(bytes)).into_response();
     resp.headers_mut().insert(
         header::CACHE_CONTROL,
         HeaderValue::from_static("private, max-age=86400"),
@@ -841,7 +878,9 @@ async fn list_missing(
                 .join("\n")
         } else {
             let size = usize::try_from(params.size.unwrap_or(50).clamp(1, 500)).unwrap_or(50);
-            let start = usize::try_from(params.page).unwrap_or(0).saturating_mul(size);
+            let start = usize::try_from(params.page)
+                .unwrap_or(0)
+                .saturating_mul(size);
             missing_rows
                 .iter()
                 .skip(start)
@@ -850,11 +889,7 @@ async fn list_missing(
                 .collect::<Vec<_>>()
                 .join("\n")
         };
-        return Ok((
-            [(header::CONTENT_TYPE, "text/plain; charset=utf-8")],
-            body,
-        )
-            .into_response());
+        return Ok(([(header::CONTENT_TYPE, "text/plain; charset=utf-8")], body).into_response());
     }
 
     let total = missing_rows.len() as i64;
@@ -863,7 +898,11 @@ async fn list_missing(
     } else {
         i64::from(params.size.unwrap_or(50).clamp(1, 500))
     };
-    let number = if params.unpaged { 0 } else { i64::from(params.page) };
+    let number = if params.unpaged {
+        0
+    } else {
+        i64::from(params.page)
+    };
     let page_items: Vec<Value> = if params.unpaged {
         missing_rows
             .into_iter()
@@ -976,7 +1015,9 @@ async fn refresh_profile(
         .await;
     }
 
-    Ok(Json(store::load_profile_response(&state, kind, &canonical).await?))
+    Ok(Json(
+        store::load_profile_response(&state, kind, &canonical).await?,
+    ))
 }
 
 async fn get_candidates(
@@ -1005,7 +1046,9 @@ async fn accept_candidate(
     let kind = parse_kind(&kind_raw)?;
     let (canonical, _, _) = resolve_creator_group(&state, kind, &name).await?;
     ehtag::accept_candidate(&state, kind, &canonical, &tag).await?;
-    Ok(Json(store::load_profile_response(&state, kind, &canonical).await?))
+    Ok(Json(
+        store::load_profile_response(&state, kind, &canonical).await?,
+    ))
 }
 
 async fn reject_candidate(
@@ -1110,7 +1153,8 @@ mod tests {
 
     #[test]
     fn sanitize_error_redacts_proxy_userinfo() {
-        let err = anyhow::anyhow!("error sending request via http://user:secret@127.0.0.1:7890/path");
+        let err =
+            anyhow::anyhow!("error sending request via http://user:secret@127.0.0.1:7890/path");
         let sanitized = sanitize_error(&err);
         assert!(!sanitized.contains("user"));
         assert!(!sanitized.contains("secret"));

@@ -313,7 +313,12 @@ async fn list_browse(
             latest_event: None,
         });
         entry.books.push((row.created_at, row.book_id));
-        if let Some(circle) = row.circle.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        if let Some(circle) = row
+            .circle
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+        {
             let canon = circle_alias_map
                 .get(circle)
                 .cloned()
@@ -361,7 +366,8 @@ async fn list_browse(
                     return None;
                 }
             }
-            acc.books.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| b.1.cmp(&a.1)));
+            acc.books
+                .sort_by(|a, b| b.0.cmp(&a.0).then_with(|| b.1.cmp(&a.1)));
             let mut seen_books = BTreeSet::new();
             let mut cover_book_ids = Vec::new();
             let mut book_count = 0usize;
@@ -376,7 +382,11 @@ async fn list_browse(
             let circle_count = acc.circles.len();
             let mut top_circles_vec: Vec<(String, usize)> = acc.circles.into_iter().collect();
             top_circles_vec.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
-            let top_circles = top_circles_vec.into_iter().take(4).map(|(c, _)| c).collect();
+            let top_circles = top_circles_vec
+                .into_iter()
+                .take(4)
+                .map(|(c, _)| c)
+                .collect();
             let (latest_event, latest_event_key, latest_event_label) = match acc.latest_event {
                 Some((_, ev_key, ev)) => {
                     let label = parse_event_label(&ev);
@@ -402,7 +412,12 @@ async fn list_browse(
         })
         .collect();
 
-    match params.sort.as_deref().map(str::to_ascii_lowercase).as_deref() {
+    match params
+        .sort
+        .as_deref()
+        .map(str::to_ascii_lowercase)
+        .as_deref()
+    {
         Some("name") | Some("name,asc") => {
             items.sort_by(|a, b| a.name_zh.cmp(&b.name_zh).then_with(|| a.name.cmp(&b.name)));
         }
@@ -439,7 +454,11 @@ async fn list_browse(
     } else {
         params.size as usize
     };
-    let page = if params.unpaged { 0 } else { params.page as usize };
+    let page = if params.unpaged {
+        0
+    } else {
+        params.page as usize
+    };
     let start = page.saturating_mul(size).min(total_elements);
     let end = (start + size).min(total_elements);
     let content = items.drain(start..end).collect::<Vec<_>>();
@@ -713,7 +732,11 @@ async fn detail_browse(
         .as_deref()
         .and_then(|e| parse_event_key(e).map(|k| k.key));
     let char_filter = if let Some(ref c) = params.character {
-        Some(resolve_tag_value(&state.pools.reader, "character", c).await?.1)
+        Some(
+            resolve_tag_value(&state.pools.reader, "character", c)
+                .await?
+                .1,
+        )
     } else {
         None
     };
@@ -772,7 +795,11 @@ async fn detail_browse(
                     books,
                 })
                 .collect();
-            list.sort_by(|a, b| b.book_count.cmp(&a.book_count).then_with(|| a.key.cmp(&b.key)));
+            list.sort_by(|a, b| {
+                b.book_count
+                    .cmp(&a.book_count)
+                    .then_with(|| a.key.cmp(&b.key))
+            });
             list
         }
         "character" => {

@@ -136,7 +136,12 @@ impl Scraper {
         .await
     }
 
-    pub async fn put_json(&self, path: &str, body: &Value, limit: usize) -> Result<Response, Error> {
+    pub async fn put_json(
+        &self,
+        path: &str,
+        body: &Value,
+        limit: usize,
+    ) -> Result<Response, Error> {
         let request = Request::builder()
             .method(Method::PUT)
             .header(header::CONTENT_TYPE, "application/json");

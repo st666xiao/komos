@@ -133,13 +133,12 @@ pub(super) async fn get_book_doujin(
     .await
     .map_err(db_error)?;
 
-    let book_authors: Vec<String> = sqlx::query_scalar(
-        "SELECT name FROM book_author WHERE book_id = ? ORDER BY ord, name",
-    )
-    .bind(&book_id)
-    .fetch_all(reader)
-    .await
-    .map_err(db_error)?;
+    let book_authors: Vec<String> =
+        sqlx::query_scalar("SELECT name FROM book_author WHERE book_id = ? ORDER BY ord, name")
+            .bind(&book_id)
+            .fetch_all(reader)
+            .await
+            .map_err(db_error)?;
 
     let (circle_alias_map, circle_c2a) = load_alias_reverse_map(reader, "circle").await?;
     let (author_alias_map, author_c2a) = load_alias_reverse_map(reader, "author").await?;
@@ -324,7 +323,10 @@ pub(super) async fn get_book_doujin(
         {
             let val = p.trim().to_owned();
             let name_zh = display_tag_zh(&zh_map, "parody", &val);
-            list.push(DoujinLabeledValue { value: val, name_zh });
+            list.push(DoujinLabeledValue {
+                value: val,
+                name_zh,
+            });
         }
         list
     };
@@ -435,7 +437,13 @@ pub(super) async fn get_book_doujin(
     // Related: sameCircle (or sameAuthor), sameParody, sameCharacter
     let same_circle_res = if !circles.is_empty() {
         let expanded = super::expand_creator_names(&circles, &circle_alias_map, &circle_c2a);
-        let lower_json = json!(expanded.iter().map(|s| s.to_lowercase()).collect::<Vec<_>>()).to_string();
+        let lower_json = json!(
+            expanded
+                .iter()
+                .map(|s| s.to_lowercase())
+                .collect::<Vec<_>>()
+        )
+        .to_string();
         let mut rq = QueryBuilder::<Sqlite>::new("");
         push_visible_doujin_scope(&mut rq, &user, &[], false);
         rq.push(
@@ -457,13 +465,28 @@ pub(super) async fn get_book_doujin(
             .push("))) OR EXISTS (SELECT 1 FROM rr_book_tag rt WHERE rt.book_id = b.id AND rt.namespace = 'group' AND lower(rt.value) IN (SELECT value FROM json_each(")
             .push_bind(lower_json)
             .push("))))) SELECT id FROM matched ORDER BY (event_sort IS NULL) ASC, COALESCE(event_sort, 0) DESC, created_at DESC, id DESC");
-        let all_ids: Vec<String> = rq.build_query_scalar().fetch_all(reader).await.map_err(db_error)?;
+        let all_ids: Vec<String> = rq
+            .build_query_scalar()
+            .fetch_all(reader)
+            .await
+            .map_err(db_error)?;
         let total = all_ids.len();
-        let cards = hydrate_book_cards(reader, &user.id, &all_ids.into_iter().take(12).collect::<Vec<_>>()).await?;
+        let cards = hydrate_book_cards(
+            reader,
+            &user.id,
+            &all_ids.into_iter().take(12).collect::<Vec<_>>(),
+        )
+        .await?;
         json!({"totalCount": total, "books": cards})
     } else if !authors.is_empty() {
         let expanded = super::expand_creator_names(&authors, &author_alias_map, &author_c2a);
-        let lower_json = json!(expanded.iter().map(|s| s.to_lowercase()).collect::<Vec<_>>()).to_string();
+        let lower_json = json!(
+            expanded
+                .iter()
+                .map(|s| s.to_lowercase())
+                .collect::<Vec<_>>()
+        )
+        .to_string();
         let mut rq = QueryBuilder::<Sqlite>::new("");
         push_visible_doujin_scope(&mut rq, &user, &[], false);
         rq.push(
@@ -481,9 +504,18 @@ pub(super) async fn get_book_doujin(
             .push("))) OR EXISTS (SELECT 1 FROM ext_book_tag eb WHERE eb.book_id = b.id AND eb.namespace = 'artist' AND lower(eb.value) IN (SELECT value FROM json_each(")
             .push_bind(lower_json)
             .push("))))) SELECT id FROM matched ORDER BY created_at DESC, id DESC");
-        let all_ids: Vec<String> = rq.build_query_scalar().fetch_all(reader).await.map_err(db_error)?;
+        let all_ids: Vec<String> = rq
+            .build_query_scalar()
+            .fetch_all(reader)
+            .await
+            .map_err(db_error)?;
         let total = all_ids.len();
-        let cards = hydrate_book_cards(reader, &user.id, &all_ids.into_iter().take(12).collect::<Vec<_>>()).await?;
+        let cards = hydrate_book_cards(
+            reader,
+            &user.id,
+            &all_ids.into_iter().take(12).collect::<Vec<_>>(),
+        )
+        .await?;
         json!({"totalCount": total, "books": cards})
     } else {
         json!({"totalCount": 0, "books": []})
@@ -509,9 +541,18 @@ pub(super) async fn get_book_doujin(
             .push("))) OR lower(coalesce(d.parody, '')) IN (SELECT value FROM json_each(")
             .push_bind(vj)
             .push(")))) SELECT id FROM matched ORDER BY (event_sort IS NULL) ASC, COALESCE(event_sort, 0) DESC, created_at DESC, id DESC");
-        let all_ids: Vec<String> = rq.build_query_scalar().fetch_all(reader).await.map_err(db_error)?;
+        let all_ids: Vec<String> = rq
+            .build_query_scalar()
+            .fetch_all(reader)
+            .await
+            .map_err(db_error)?;
         let total = all_ids.len();
-        let cards = hydrate_book_cards(reader, &user.id, &all_ids.into_iter().take(12).collect::<Vec<_>>()).await?;
+        let cards = hydrate_book_cards(
+            reader,
+            &user.id,
+            &all_ids.into_iter().take(12).collect::<Vec<_>>(),
+        )
+        .await?;
         json!({"totalCount": total, "books": cards})
     } else {
         json!({"totalCount": 0, "books": []})
@@ -540,9 +581,18 @@ pub(super) async fn get_book_doujin(
         .push(")) AND NOT (");
         push_book_matches_any_blocked(&mut rq, "b", "b.series_id", "d", &resolved_blocked);
         rq.push(") GROUP BY b.id) SELECT id FROM matched ORDER BY overlap DESC, created_at DESC, id DESC");
-        let all_ids: Vec<String> = rq.build_query_scalar().fetch_all(reader).await.map_err(db_error)?;
+        let all_ids: Vec<String> = rq
+            .build_query_scalar()
+            .fetch_all(reader)
+            .await
+            .map_err(db_error)?;
         let total = all_ids.len();
-        let cards = hydrate_book_cards(reader, &user.id, &all_ids.into_iter().take(12).collect::<Vec<_>>()).await?;
+        let cards = hydrate_book_cards(
+            reader,
+            &user.id,
+            &all_ids.into_iter().take(12).collect::<Vec<_>>(),
+        )
+        .await?;
         json!({"totalCount": total, "books": cards})
     } else {
         json!({"totalCount": 0, "books": []})

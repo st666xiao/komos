@@ -259,7 +259,9 @@ async fn set_kind(
     let kind = super::admin_json(body)?.0.rr_kind;
     let kind = kind.trim().to_ascii_lowercase();
     if !matches!(kind.as_str(), "normal" | "doujin" | "auto") {
-        return Err(super::bad_request("rrKind must be one of normal, doujin, auto"));
+        return Err(super::bad_request(
+            "rrKind must be one of normal, doujin, auto",
+        ));
     }
     let result = sqlx::query("UPDATE library SET rr_kind=? WHERE id=?")
         .bind(&kind)
@@ -342,9 +344,13 @@ async fn reparse_filenames(
     if !exists {
         return Err(missing());
     }
-    enqueue_in(&mut tx, &Task::ReparseFilenames { library_id: id }, LOW_PRIORITY)
-        .await
-        .map_err(db_error)?;
+    enqueue_in(
+        &mut tx,
+        &Task::ReparseFilenames { library_id: id },
+        LOW_PRIORITY,
+    )
+    .await
+    .map_err(db_error)?;
     tx.commit().await.map_err(db_error)?;
     Ok(StatusCode::ACCEPTED)
 }

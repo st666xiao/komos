@@ -60,7 +60,11 @@ async fn api(
     } else {
         Body::empty()
     };
-    let resp = app.clone().oneshot(req.body(payload).unwrap()).await.unwrap();
+    let resp = app
+        .clone()
+        .oneshot(req.body(payload).unwrap())
+        .await
+        .unwrap();
     let status = resp.status();
     let bytes = resp.into_body().collect().await.unwrap().to_bytes();
     let json = if bytes.is_empty() {
@@ -343,7 +347,8 @@ async fn creator_aliases_browse_and_compat_invariance() {
     )
     .await;
     assert_eq!(status, StatusCode::NO_CONTENT);
-    let (status, rr_authors_after) = api(&app, Method::GET, "/api/rr/v1/authors", USER_KEY, None).await;
+    let (status, rr_authors_after) =
+        api(&app, Method::GET, "/api/rr/v1/authors", USER_KEY, None).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(rr_authors_after["totalElements"], json!(3));
 }
@@ -519,7 +524,9 @@ async fn migration_and_legacy_import_succeed_with_m7b_schema() {
     sqlx::query("INSERT INTO USER(ID,EMAIL,PASSWORD,CREATED_DATE,LAST_MODIFIED_DATE) VALUES ('u','reader@example.invalid','!',?1,?1)")
         .bind(TS).execute(&mut db).await.unwrap();
     sqlx::query("INSERT INTO USER_ROLE VALUES ('u','ADMIN')")
-        .execute(&mut db).await.unwrap();
+        .execute(&mut db)
+        .await
+        .unwrap();
     db.close().await.unwrap();
 
     let target = dir.path().join("target.sqlite");

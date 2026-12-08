@@ -196,7 +196,10 @@ async fn home_following_respects_read_history_window_permissions_and_hidden() {
         .iter()
         .map(|item| item["seriesId"].as_str().unwrap())
         .collect();
-    assert_eq!(ids, vec!["s_private", "s_adult", "s_follow_ch", "s_follow_vol"]);
+    assert_eq!(
+        ids,
+        vec!["s_private", "s_adult", "s_follow_ch", "s_follow_vol"]
+    );
 
     let ch = &items[2];
     assert_eq!(ch["newCount"], 1);

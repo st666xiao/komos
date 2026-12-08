@@ -139,7 +139,10 @@ fn try_zip_fingerprint<R: Read + Seek>(reader: &mut R, size: u64) -> io::Result<
             return Ok(None);
         }
         let z64_offset = u64::from_le_bytes(locator[8..16].try_into().unwrap());
-        if z64_offset.checked_add(ZIP64_EOCD_MIN_LEN).is_none_or(|end| end > locator_offset) {
+        if z64_offset
+            .checked_add(ZIP64_EOCD_MIN_LEN)
+            .is_none_or(|end| end > locator_offset)
+        {
             return Ok(None);
         }
         reader.seek(SeekFrom::Start(z64_offset))?;
@@ -155,7 +158,9 @@ fn try_zip_fingerprint<R: Read + Seek>(reader: &mut R, size: u64) -> io::Result<
     };
 
     if cd_offset > cd_end
-        || cd_offset.checked_add(cd_size).is_none_or(|end| end > cd_end)
+        || cd_offset
+            .checked_add(cd_size)
+            .is_none_or(|end| end > cd_end)
         || size.saturating_sub(cd_offset) > MAX_ZIP_TAIL_READ
     {
         return Ok(None);

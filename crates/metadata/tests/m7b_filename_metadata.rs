@@ -331,13 +331,19 @@ fn parses_36_realistic_doujinshi_and_anti_example_filenames() {
         let parsed = parse_filename(case.input);
         assert_eq!(
             parsed.groups,
-            case.groups.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>(),
+            case.groups
+                .iter()
+                .map(|s| (*s).to_owned())
+                .collect::<Vec<_>>(),
             "groups mismatch for {}",
             case.input
         );
         assert_eq!(
             parsed.artists,
-            case.artists.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>(),
+            case.artists
+                .iter()
+                .map(|s| (*s).to_owned())
+                .collect::<Vec<_>>(),
             "artists mismatch for {}",
             case.input
         );
@@ -409,7 +415,10 @@ async fn source_priority_locks_mode_switch_and_reparse_rules() {
             .fetch_all(&mut *tx)
             .await
             .unwrap();
-    assert_eq!(ci_authors, vec![("writer".into(), "ComicInfoAuthor".into())]);
+    assert_eq!(
+        ci_authors,
+        vec![("writer".into(), "ComicInfoAuthor".into())]
+    );
 
     // 2. ext_book_tag beats filename.
     refresh_book(&mut tx, "b_ext", None, None).await.unwrap();

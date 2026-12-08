@@ -67,7 +67,9 @@ pub(crate) struct RawDoujinParams {
     hide_read_except_favorites: bool,
 }
 
-pub(crate) fn parse_raw_doujin_params(raw_query: Option<&str>) -> Result<RawDoujinParams, ApiError> {
+pub(crate) fn parse_raw_doujin_params(
+    raw_query: Option<&str>,
+) -> Result<RawDoujinParams, ApiError> {
     let mut out = RawDoujinParams {
         size: 24,
         ..Default::default()
@@ -130,7 +132,11 @@ pub(crate) fn parse_raw_doujin_params(raw_query: Option<&str>) -> Result<RawDouj
                     "UNREAD" => "UNREAD",
                     "IN_PROGRESS" => "IN_PROGRESS",
                     "READ" => "READ",
-                    _ => return Err(bad_request("readStatus must be UNREAD, IN_PROGRESS, or READ")),
+                    _ => {
+                        return Err(bad_request(
+                            "readStatus must be UNREAD, IN_PROGRESS, or READ",
+                        ));
+                    }
                 };
                 out.read_status = Some(norm.to_owned());
             }
@@ -154,10 +160,12 @@ pub(crate) fn parse_raw_doujin_params(raw_query: Option<&str>) -> Result<RawDouj
             }
             "groupBy" if !val.is_empty() => out.group_by = Some(val.to_ascii_lowercase()),
             "ignoreBlocked" => {
-                out.ignore_blocked = matches!(val.to_ascii_lowercase().as_str(), "1" | "true" | "yes");
+                out.ignore_blocked =
+                    matches!(val.to_ascii_lowercase().as_str(), "1" | "true" | "yes");
             }
             "includeHidden" => {
-                out.include_hidden = matches!(val.to_ascii_lowercase().as_str(), "1" | "true" | "yes");
+                out.include_hidden =
+                    matches!(val.to_ascii_lowercase().as_str(), "1" | "true" | "yes");
             }
             "wall_feed" if !val.is_empty() => {
                 out.wall_feed = Some(
@@ -192,7 +200,9 @@ fn join_wall_progress(q: &mut QueryBuilder<'_, Sqlite>, params: &RawDoujinParams
     if matches!(params.wall_feed, Some(WallFeed::New | WallFeed::Read))
         || params.hide_read_except_favorites
     {
-        q.push(" LEFT JOIN read_progress rp ON rp.book_id=b.id AND rp.user_id=(SELECT id FROM viewer)");
+        q.push(
+            " LEFT JOIN read_progress rp ON rp.book_id=b.id AND rp.user_id=(SELECT id FROM viewer)",
+        );
     }
 }
 
@@ -345,7 +355,8 @@ async fn build_resolved_filter(
     };
 
     for p in &params.parody {
-        out.parodies.push(resolve_tag_cond(reader, "parody", p).await?);
+        out.parodies
+            .push(resolve_tag_cond(reader, "parody", p).await?);
     }
     for p in &params.exclude_parody {
         out.exclude_parodies
@@ -373,7 +384,8 @@ async fn build_resolved_filter(
     }
     for t in &params.exclude_tag {
         let (ns, val) = split_ns_tag(t)?;
-        out.exclude_tags.push(resolve_tag_cond(reader, ns, val).await?);
+        out.exclude_tags
+            .push(resolve_tag_cond(reader, ns, val).await?);
     }
     for f in &params.flag {
         out.flags.push(
@@ -921,7 +933,10 @@ pub(super) async fn list_books(
         base_qb.push(", NULL AS rating");
     }
     if let Some(feed) = params.wall_feed {
-        base_qb.push(",").push(catalog::wall_order(Kind::Book, feed)).push(" AS wall_date");
+        base_qb
+            .push(",")
+            .push(catalog::wall_order(Kind::Book, feed))
+            .push(" AS wall_date");
     }
     base_qb.push(
         " FROM base_books b
@@ -1032,7 +1047,11 @@ pub(super) async fn list_books(
         } else {
             params.size as usize
         };
-        let page = if params.unpaged { 0 } else { params.page as usize };
+        let page = if params.unpaged {
+            0
+        } else {
+            params.page as usize
+        };
         let start = page.saturating_mul(size).min(group_order.len());
         let end = (start + size).min(group_order.len());
         let mut page_groups = Vec::with_capacity(end - start);
@@ -1069,11 +1088,19 @@ pub(super) async fn list_books(
     } else {
         i64::from(params.size)
     };
-    let page = if params.unpaged { 0 } else { i64::from(params.page) };
+    let page = if params.unpaged {
+        0
+    } else {
+        i64::from(params.page)
+    };
     let offset = page.saturating_mul(size);
     base_qb.push("SELECT id FROM pre_blocked WHERE is_blocked = 0 ORDER BY ");
     base_qb.push(&order_clause);
-    base_qb.push(" LIMIT ").push_bind(size).push(" OFFSET ").push_bind(offset);
+    base_qb
+        .push(" LIMIT ")
+        .push_bind(size)
+        .push(" OFFSET ")
+        .push_bind(offset);
 
     let page_ids: Vec<String> = base_qb
         .build_query_scalar()
@@ -1404,7 +1431,11 @@ pub(super) async fn list_facets(
     let mut zh_pairs: Vec<(String, String)> = Vec::new();
     for (ns, val, cnt, tot) in rr_tag_rows {
         zh_pairs.push((ns.clone(), val.clone()));
-        let entry = ns_counts.entry(ns).or_default().entry(val).or_insert((0, 0));
+        let entry = ns_counts
+            .entry(ns)
+            .or_default()
+            .entry(val)
+            .or_insert((0, 0));
         entry.0 += cnt;
         entry.1 += tot;
     }
@@ -1444,7 +1475,11 @@ pub(super) async fn list_facets(
             .entry(cond.canonical.clone())
             .or_insert((0, 0));
     }
-    for cond in filter.characters.iter().chain(filter.exclude_characters.iter()) {
+    for cond in filter
+        .characters
+        .iter()
+        .chain(filter.exclude_characters.iter())
+    {
         zh_pairs.push(("character".to_owned(), cond.canonical.clone()));
         ns_counts
             .entry("character".to_owned())
@@ -1452,7 +1487,11 @@ pub(super) async fn list_facets(
             .entry(cond.canonical.clone())
             .or_insert((0, 0));
     }
-    for cond in filter.languages.iter().chain(filter.exclude_languages.iter()) {
+    for cond in filter
+        .languages
+        .iter()
+        .chain(filter.exclude_languages.iter())
+    {
         zh_pairs.push(("language".to_owned(), cond.canonical.clone()));
         ns_counts
             .entry("language".to_owned())
@@ -1484,7 +1523,10 @@ pub(super) async fn list_facets(
         let mut items: Vec<FacetItem> = map
             .map(|m| {
                 m.iter()
-                    .filter(|(v, _)| !(ns == "language" && (v.as_str() == "translated" || v.as_str() == "rewrite")))
+                    .filter(|(v, _)| {
+                        !(ns == "language"
+                            && (v.as_str() == "translated" || v.as_str() == "rewrite"))
+                    })
                     .map(|(val, (cnt, tot))| FacetItem {
                         value: val.clone(),
                         name_zh: display_tag_zh(&zh_map, ns, val),
@@ -1634,8 +1676,11 @@ pub(super) async fn list_facets(
         .collect();
     sort_facets(&mut flags);
 
-    let mut read_map: HashMap<&'static str, (i64, i64)> =
-        HashMap::from([("UNREAD", (0, 0)), ("IN_PROGRESS", (0, 0)), ("READ", (0, 0))]);
+    let mut read_map: HashMap<&'static str, (i64, i64)> = HashMap::from([
+        ("UNREAD", (0, 0)),
+        ("IN_PROGRESS", (0, 0)),
+        ("READ", (0, 0)),
+    ]);
     for (status, cnt, tot) in read_rows {
         let key = match status.as_str() {
             "READ" => "READ",

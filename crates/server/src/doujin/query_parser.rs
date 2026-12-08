@@ -1,6 +1,4 @@
-use super::{
-    display_tag_zh, normalize_flag_input, normalize_language_input, resolve_tag_value,
-};
+use super::{display_tag_zh, normalize_flag_input, normalize_language_input, resolve_tag_value};
 use crate::{compat::bad_request, error::ApiError, state::AppState};
 use axum::{
     Json,
@@ -259,7 +257,8 @@ pub(crate) async fn parse_doujin_query(
                 }
                 "event" => {
                     if !negated
-                        && let Some((from, to)) = val.split_once("..").or_else(|| val.split_once('-'))
+                        && let Some((from, to)) =
+                            val.split_once("..").or_else(|| val.split_once('-'))
                         && !from.trim().is_empty()
                         && !to.trim().is_empty()
                         && komga_metadata::parse_event_key(from.trim()).is_some()

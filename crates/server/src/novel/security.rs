@@ -584,10 +584,10 @@ mod tests {
                 .write()
                 .unwrap()
                 .insert("priv10.example.com".into(), "10.0.0.5".parse().unwrap());
-            overrides
-                .write()
-                .unwrap()
-                .insert("priv192.example.com".into(), "192.168.10.2".parse().unwrap());
+            overrides.write().unwrap().insert(
+                "priv192.example.com".into(),
+                "192.168.10.2".parse().unwrap(),
+            );
             NovelDnsResolver {
                 allow_private_networks: false,
                 has_proxy,

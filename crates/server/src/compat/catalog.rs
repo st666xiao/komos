@@ -702,14 +702,21 @@ pub(crate) async fn list(
 }
 
 pub(super) fn wall_deck(q: &mut QueryBuilder<'_, Sqlite>, params: &List) {
-    let libraries: Option<Vec<_>> = params.library_id.as_deref().map(|ids| ids.split(',').collect());
+    let libraries: Option<Vec<_>> = params
+        .library_id
+        .as_deref()
+        .map(|ids| ids.split(',').collect());
     on_deck_candidates(q, libraries.as_deref(), true);
 }
 
 pub(crate) fn wall_order(kind: Kind, feed: WallFeed) -> &'static str {
     match (kind, feed) {
-        (Kind::Book, WallFeed::OnDeck) => "(SELECT read_at FROM deck_candidates WHERE book_id=b.id)",
-        (Kind::Series, WallFeed::OnDeck) => "(SELECT read_at FROM deck_candidates WHERE series_id=s.id)",
+        (Kind::Book, WallFeed::OnDeck) => {
+            "(SELECT read_at FROM deck_candidates WHERE book_id=b.id)"
+        }
+        (Kind::Series, WallFeed::OnDeck) => {
+            "(SELECT read_at FROM deck_candidates WHERE series_id=s.id)"
+        }
         (Kind::Book, WallFeed::New) => "b.created_at",
         (Kind::Series, WallFeed::New) => "s.created_at",
         (Kind::Book, WallFeed::Updated) => "b.updated_at",
@@ -719,7 +726,11 @@ pub(crate) fn wall_order(kind: Kind, feed: WallFeed) -> &'static str {
     }
 }
 
-pub(crate) fn apply_wall_feed(q: &mut QueryBuilder<'_, Sqlite>, kind: Kind, feed: Option<WallFeed>) {
+pub(crate) fn apply_wall_feed(
+    q: &mut QueryBuilder<'_, Sqlite>,
+    kind: Kind,
+    feed: Option<WallFeed>,
+) {
     match (kind, feed) {
         (Kind::Book, Some(WallFeed::OnDeck)) => {
             q.push(" AND m.book_id IS NOT NULL AND b.id IN (SELECT book_id FROM deck_candidates)");
@@ -763,9 +774,11 @@ fn apply_recent(q: &mut QueryBuilder<'_, Sqlite>, column: &'static str) {
 }
 
 pub(crate) fn apply_hide_read_except_favorites(q: &mut QueryBuilder<'_, Sqlite>) {
-    q.push(" AND (coalesce(rp.completed,0)=0 OR EXISTS (
+    q.push(
+        " AND (coalesce(rp.completed,0)=0 OR EXISTS (
         SELECT 1 FROM user_book_state f
-        WHERE f.book_id=b.id AND f.user_id=(SELECT id FROM viewer) AND f.favorite=1))");
+        WHERE f.book_id=b.id AND f.user_id=(SELECT id FROM viewer) AND f.favorite=1))",
+    );
 }
 
 pub(super) fn apply_library_filter(q: &mut QueryBuilder<'_, Sqlite>, params: &List, alias: &str) {

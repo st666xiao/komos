@@ -66,11 +66,13 @@ async fn main() -> Result<()> {
 
     let seed_started = Instant::now();
     let mut tx = pools.writer.begin().await?;
-    sqlx::query("INSERT INTO library(id, name, root, rr_kind) VALUES (?, 'Doujin Bench', ?, 'doujin')")
-        .bind(LIB_ID)
-        .bind(dir.path().to_str().unwrap())
-        .execute(&mut *tx)
-        .await?;
+    sqlx::query(
+        "INSERT INTO library(id, name, root, rr_kind) VALUES (?, 'Doujin Bench', ?, 'doujin')",
+    )
+    .bind(LIB_ID)
+    .bind(dir.path().to_str().unwrap())
+    .execute(&mut *tx)
+    .await?;
 
     let parodies = [
         ("genshin impact", "原神"),
@@ -106,7 +108,11 @@ async fn main() -> Result<()> {
         ("uncensored", "无修正"),
         ("ai generated", "AI 生成"),
     ];
-    let languages = [("chinese", "中文"), ("japanese", "日文"), ("english", "英文")];
+    let languages = [
+        ("chinese", "中文"),
+        ("japanese", "日文"),
+        ("english", "英文"),
+    ];
     let events = [
         "C105",
         "C104",
@@ -119,11 +125,13 @@ async fn main() -> Result<()> {
     ];
 
     for (tag, zh) in parodies {
-        sqlx::query("INSERT INTO rr_ehtag_tag_name(namespace, tag, name_zh) VALUES ('parody', ?, ?)")
-            .bind(tag)
-            .bind(zh)
-            .execute(&mut *tx)
-            .await?;
+        sqlx::query(
+            "INSERT INTO rr_ehtag_tag_name(namespace, tag, name_zh) VALUES ('parody', ?, ?)",
+        )
+        .bind(tag)
+        .bind(zh)
+        .execute(&mut *tx)
+        .await?;
     }
     for (tag, zh) in characters {
         sqlx::query(
@@ -135,18 +143,22 @@ async fn main() -> Result<()> {
         .await?;
     }
     for (tag, zh) in females {
-        sqlx::query("INSERT INTO rr_ehtag_tag_name(namespace, tag, name_zh) VALUES ('female', ?, ?)")
-            .bind(tag)
-            .bind(zh)
-            .execute(&mut *tx)
-            .await?;
+        sqlx::query(
+            "INSERT INTO rr_ehtag_tag_name(namespace, tag, name_zh) VALUES ('female', ?, ?)",
+        )
+        .bind(tag)
+        .bind(zh)
+        .execute(&mut *tx)
+        .await?;
     }
     for (tag, zh) in others {
-        sqlx::query("INSERT INTO rr_ehtag_tag_name(namespace, tag, name_zh) VALUES ('other', ?, ?)")
-            .bind(tag)
-            .bind(zh)
-            .execute(&mut *tx)
-            .await?;
+        sqlx::query(
+            "INSERT INTO rr_ehtag_tag_name(namespace, tag, name_zh) VALUES ('other', ?, ?)",
+        )
+        .bind(tag)
+        .bind(zh)
+        .execute(&mut *tx)
+        .await?;
     }
     for (tag, zh) in languages {
         sqlx::query(
@@ -221,13 +233,11 @@ async fn main() -> Result<()> {
         .execute(&mut *tx)
         .await?;
 
-        sqlx::query(
-            "INSERT INTO book_author(book_id, name, role, ord) VALUES (?, ?, 'writer', 0)",
-        )
-        .bind(&bid)
-        .bind(&author)
-        .execute(&mut *tx)
-        .await?;
+        sqlx::query("INSERT INTO book_author(book_id, name, role, ord) VALUES (?, ?, 'writer', 0)")
+            .bind(&bid)
+            .bind(&author)
+            .execute(&mut *tx)
+            .await?;
 
         sqlx::query(
             "INSERT INTO media(book_id, media_type, status, page_count) VALUES (?, 'application/zip', 'READY', ?)",
@@ -307,22 +317,52 @@ async fn main() -> Result<()> {
     .await?;
 
     tx.commit().await?;
-    println!("seeded {BOOK_COUNT} books in {} ms", seed_started.elapsed().as_millis());
+    println!(
+        "seeded {BOOK_COUNT} books in {} ms",
+        seed_started.elapsed().as_millis()
+    );
 
     let app = build_app_router(state);
     let queries = [
-        ("books_default", format!("/api/rr/v1/doujin/books?libraryId={LIB_ID}&sort=event,desc&size=24")),
-        ("books_query_str", format!("/api/rr/v1/doujin/books?libraryId={LIB_ID}&q=parody%3A%E5%8E%9F%E7%A5%9E+language%3A%E4%B8%AD%E6%96%87+-other%3Aai%E7%94%9F%E6%88%90")),
-        ("books_group_circle", format!("/api/rr/v1/doujin/books?libraryId={LIB_ID}&parody=%E5%8E%9F%E7%A5%9E&groupBy=circle")),
-        ("facets_all", format!("/api/rr/v1/doujin/facets?libraryId={LIB_ID}")),
-        ("facets_filtered", format!("/api/rr/v1/doujin/facets?libraryId={LIB_ID}&parody=%E5%8E%9F%E7%A5%9E&language=%E4%B8%AD%E6%96%87")),
-        ("parodies_list", format!("/api/rr/v1/doujin/parodies?libraryId={LIB_ID}")),
+        (
+            "books_default",
+            format!("/api/rr/v1/doujin/books?libraryId={LIB_ID}&sort=event,desc&size=24"),
+        ),
+        (
+            "books_query_str",
+            format!(
+                "/api/rr/v1/doujin/books?libraryId={LIB_ID}&q=parody%3A%E5%8E%9F%E7%A5%9E+language%3A%E4%B8%AD%E6%96%87+-other%3Aai%E7%94%9F%E6%88%90"
+            ),
+        ),
+        (
+            "books_group_circle",
+            format!(
+                "/api/rr/v1/doujin/books?libraryId={LIB_ID}&parody=%E5%8E%9F%E7%A5%9E&groupBy=circle"
+            ),
+        ),
+        (
+            "facets_all",
+            format!("/api/rr/v1/doujin/facets?libraryId={LIB_ID}"),
+        ),
+        (
+            "facets_filtered",
+            format!(
+                "/api/rr/v1/doujin/facets?libraryId={LIB_ID}&parody=%E5%8E%9F%E7%A5%9E&language=%E4%B8%AD%E6%96%87"
+            ),
+        ),
+        (
+            "parodies_list",
+            format!("/api/rr/v1/doujin/parodies?libraryId={LIB_ID}"),
+        ),
     ];
 
     for (label, path) in &queries {
         let (cold_ms, _) = get_json(&app, path).await?;
         let (warm_ms, body) = get_json(&app, path).await?;
-        println!("{label}: cold={cold_ms}ms warm={warm_ms}ms total={:?}", body.get("totalElements").or_else(|| body.get("totalBooks")));
+        println!(
+            "{label}: cold={cold_ms}ms warm={warm_ms}ms total={:?}",
+            body.get("totalElements").or_else(|| body.get("totalBooks"))
+        );
         if label.starts_with("books_") || label.starts_with("facets_") {
             ensure!(
                 warm_ms < 200,

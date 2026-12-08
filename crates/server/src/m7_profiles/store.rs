@@ -52,10 +52,7 @@ pub(crate) fn avatar_url_for_hash(hash: &str) -> String {
 }
 
 pub(crate) fn is_valid_avatar_hash(hash: &str) -> bool {
-    hash.len() == 64
-        && hash
-            .bytes()
-            .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+    hash.len() == 64 && hash.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
 }
 
 pub(crate) async fn store_resized_avatar(
@@ -342,7 +339,9 @@ pub(crate) async fn merge_alias_profile_tx(
         .map_err(db_error)?;
 
     if let Some(a) = alias_row {
-        ensure_profile_row(tx, kind, canonical).await.map_err(db_error)?;
+        ensure_profile_row(tx, kind, canonical)
+            .await
+            .map_err(db_error)?;
         let canon_row: ProfileRow = sqlx::query_as(&alias_sql)
             .bind(kind_str)
             .bind(canonical)

@@ -57,7 +57,11 @@ async fn api(
     } else {
         Body::empty()
     };
-    let resp = app.clone().oneshot(req.body(payload).unwrap()).await.unwrap();
+    let resp = app
+        .clone()
+        .oneshot(req.body(payload).unwrap())
+        .await
+        .unwrap();
     let status = resp.status();
     let bytes = resp.into_body().collect().await.unwrap().to_bytes();
     let json = if bytes.is_empty() {
@@ -216,7 +220,14 @@ async fn m7c_creator_index_detail_events_suggestions_and_permissions() {
     assert_eq!(status, StatusCode::NO_CONTENT);
 
     // Find books to mark one read and hide one series for reader, plus seed ext_book_tag.
-    let (status, books_resp) = api(&app, Method::GET, "/api/v1/books?unpaged=true", ADMIN_KEY, None).await;
+    let (status, books_resp) = api(
+        &app,
+        Method::GET,
+        "/api/v1/books?unpaged=true",
+        ADMIN_KEY,
+        None,
+    )
+    .await;
     assert_eq!(status, StatusCode::OK);
     let books = books_resp["content"].as_array().unwrap();
     let s1_book = books
@@ -277,7 +288,9 @@ async fn m7c_creator_index_detail_events_suggestions_and_permissions() {
     )
     .await;
     assert_eq!(status, StatusCode::OK);
-    let initials = authors_idx["initials"].as_array().expect("initials missing");
+    let initials = authors_idx["initials"]
+        .as_array()
+        .expect("initials missing");
     assert!(initials.iter().any(|x| x["key"] == "A"));
     assert!(initials.iter().any(|x| x["key"] == "M"));
     assert!(initials.iter().any(|x| x["key"] == "ま"));
@@ -295,21 +308,49 @@ async fn m7c_creator_index_detail_events_suggestions_and_permissions() {
     assert!(mizuno_card["latestDate"].as_str().is_some());
 
     // Initial filter: A -> Alice, か -> ゲスト, other -> 水野みずの.
-    let (status, initial_a) = api(&app, Method::GET, "/api/rr/v1/authors?initial=A", ADMIN_KEY, None).await;
+    let (status, initial_a) = api(
+        &app,
+        Method::GET,
+        "/api/rr/v1/authors?initial=A",
+        ADMIN_KEY,
+        None,
+    )
+    .await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(initial_a["content"].as_array().unwrap().len(), 1);
     assert_eq!(initial_a["content"][0]["name"], json!("Alice"));
 
-    let (status, initial_ka) = api(&app, Method::GET, "/api/rr/v1/authors?initial=%E3%81%8B", ADMIN_KEY, None).await;
+    let (status, initial_ka) = api(
+        &app,
+        Method::GET,
+        "/api/rr/v1/authors?initial=%E3%81%8B",
+        ADMIN_KEY,
+        None,
+    )
+    .await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(initial_ka["content"][0]["name"], json!("ゲスト"));
 
-    let (status, initial_other) = api(&app, Method::GET, "/api/rr/v1/authors?initial=other", ADMIN_KEY, None).await;
+    let (status, initial_other) = api(
+        &app,
+        Method::GET,
+        "/api/rr/v1/authors?initial=other",
+        ADMIN_KEY,
+        None,
+    )
+    .await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(initial_other["content"][0]["name"], json!("水野みずの"));
 
     // Circles index includes members & membersCount.
-    let (status, circles_idx) = api(&app, Method::GET, "/api/rr/v1/circles?sort=booksCount,desc", ADMIN_KEY, None).await;
+    let (status, circles_idx) = api(
+        &app,
+        Method::GET,
+        "/api/rr/v1/circles?sort=booksCount,desc",
+        ADMIN_KEY,
+        None,
+    )
+    .await;
     assert_eq!(status, StatusCode::OK);
     let dou = circles_idx["content"]
         .as_array()
@@ -321,7 +362,8 @@ async fn m7c_creator_index_detail_events_suggestions_and_permissions() {
     assert_eq!(dou["members"].as_array().unwrap().len(), 3);
 
     // Reader cannot see SecretOnly or hidden Guest!
-    let (status, reader_authors) = api(&app, Method::GET, "/api/rr/v1/authors", USER_KEY, None).await;
+    let (status, reader_authors) =
+        api(&app, Method::GET, "/api/rr/v1/authors", USER_KEY, None).await;
     assert_eq!(status, StatusCode::OK);
     let reader_names: Vec<_> = reader_authors["content"]
         .as_array()
@@ -370,7 +412,13 @@ async fn m7c_creator_index_detail_events_suggestions_and_permissions() {
     assert_eq!(status, StatusCode::OK);
     assert_eq!(circle_detail["booksCount"], json!(4));
     assert_eq!(circle_detail["latestEvent"], json!("C105"));
-    assert!(circle_detail["members"].as_array().unwrap().iter().any(|m| m["name"] == "水野みずの"));
+    assert!(
+        circle_detail["members"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|m| m["name"] == "水野みずの")
+    );
 
     // Reader circle detail excludes hidden Guest and SecretOnly -> 2 books.
     let (status, reader_circle_detail) = api(
@@ -443,19 +491,47 @@ async fn m7c_creator_index_detail_events_suggestions_and_permissions() {
     // みずの: similar_name + same_circle => defaultChecked = true
     let mizuno_kana = suggestions.iter().find(|s| s["name"] == "みずの").unwrap();
     assert_eq!(mizuno_kana["defaultChecked"], json!(true));
-    assert!(mizuno_kana["reasons"].as_array().unwrap().contains(&json!("same_circle")));
-    assert!(mizuno_kana["reasons"].as_array().unwrap().contains(&json!("similar_name")));
+    assert!(
+        mizuno_kana["reasons"]
+            .as_array()
+            .unwrap()
+            .contains(&json!("same_circle"))
+    );
+    assert!(
+        mizuno_kana["reasons"]
+            .as_array()
+            .unwrap()
+            .contains(&json!("similar_name"))
+    );
 
     // みず: similar_name only, different circle => defaultChecked = false
     let mizu = suggestions.iter().find(|s| s["name"] == "みず").unwrap();
     assert_eq!(mizu["defaultChecked"], json!(false));
-    assert!(mizu["reasons"].as_array().unwrap().contains(&json!("similar_name")));
-    assert!(mizu["reasons"].as_array().unwrap().contains(&json!("different_circle")));
+    assert!(
+        mizu["reasons"]
+            .as_array()
+            .unwrap()
+            .contains(&json!("similar_name"))
+    );
+    assert!(
+        mizu["reasons"]
+            .as_array()
+            .unwrap()
+            .contains(&json!("different_circle"))
+    );
 
     // Mizuno Mizuno: ext_book_tag artist = 水野みずの => defaultChecked = true
-    let romaji = suggestions.iter().find(|s| s["name"] == "Mizuno Mizuno").unwrap();
+    let romaji = suggestions
+        .iter()
+        .find(|s| s["name"] == "Mizuno Mizuno")
+        .unwrap();
     assert_eq!(romaji["defaultChecked"], json!(true));
-    assert!(romaji["reasons"].as_array().unwrap().contains(&json!("ext_tag")));
+    assert!(
+        romaji["reasons"]
+            .as_array()
+            .unwrap()
+            .contains(&json!("ext_tag"))
+    );
 
     // ゲスト: same_circle only (not similar name) => defaultChecked = false
     let guest = suggestions.iter().find(|s| s["name"] == "ゲスト").unwrap();
@@ -476,12 +552,14 @@ async fn m7c_creator_index_detail_events_suggestions_and_permissions() {
     assert!(!user_suggestions.iter().any(|s| s["name"] == "ゲスト"));
 
     // 4. Compat endpoints MUST NOT gain event or merged names.
-    let (status, compat_books) = api(&app, Method::GET, "/api/v1/books?size=20", ADMIN_KEY, None).await;
+    let (status, compat_books) =
+        api(&app, Method::GET, "/api/v1/books?size=20", ADMIN_KEY, None).await;
     assert_eq!(status, StatusCode::OK);
     for b in compat_books["content"].as_array().unwrap() {
         assert!(b.get("event").is_none());
     }
-    let (status, compat_series) = api(&app, Method::GET, "/api/v1/series?size=20", ADMIN_KEY, None).await;
+    let (status, compat_series) =
+        api(&app, Method::GET, "/api/v1/series?size=20", ADMIN_KEY, None).await;
     assert_eq!(status, StatusCode::OK);
     for s in compat_series["content"].as_array().unwrap() {
         assert!(s.get("event").is_none());

@@ -176,7 +176,11 @@ async fn mock_response(State(mock): State<MockState>, request: Request) -> Respo
     }
 }
 
-async fn setup_state(dir: &std::path::Path, ext_url: Option<&str>, web_dir: Option<&std::path::Path>) -> AppState {
+async fn setup_state(
+    dir: &std::path::Path,
+    ext_url: Option<&str>,
+    web_dir: Option<&std::path::Path>,
+) -> AppState {
     let mut config = AppConfig::default();
     config.database.path = dir.join("test.sqlite");
     config.storage.cache_dir = dir.join("cache");
@@ -328,9 +332,15 @@ async fn ratings_ba_field_movers_visibility_and_refresh_auth() {
     )
     .await;
     assert_eq!(reader_movers.status(), StatusCode::OK);
-    let reader_json: Value =
-        serde_json::from_slice(&reader_movers.into_body().collect().await.unwrap().to_bytes())
-            .unwrap();
+    let reader_json: Value = serde_json::from_slice(
+        &reader_movers
+            .into_body()
+            .collect()
+            .await
+            .unwrap()
+            .to_bytes(),
+    )
+    .unwrap();
     let reader_ids: Vec<&str> = reader_json["items"]
         .as_array()
         .unwrap()
@@ -421,9 +431,15 @@ async fn ratings_ba_field_movers_visibility_and_refresh_auth() {
     )
     .await;
     assert_eq!(admin_refresh.status(), StatusCode::OK);
-    let refresh_json: Value =
-        serde_json::from_slice(&admin_refresh.into_body().collect().await.unwrap().to_bytes())
-            .unwrap();
+    let refresh_json: Value = serde_json::from_slice(
+        &admin_refresh
+            .into_body()
+            .collect()
+            .await
+            .unwrap()
+            .to_bytes(),
+    )
+    .unwrap();
     assert_eq!(refresh_json["forced"], true);
 
     // 5. Disabled scraper returns 503
@@ -677,7 +693,12 @@ async fn background_book_registration_batches_incremental_rename_retry_offline_s
     assert!(!all_sent_ids.contains(&"b-unready".to_owned()));
     let empty_entry = first_batches
         .iter()
-        .flat_map(|c| c.body.as_ref().unwrap()["books"].as_array().unwrap().clone())
+        .flat_map(|c| {
+            c.body.as_ref().unwrap()["books"]
+                .as_array()
+                .unwrap()
+                .clone()
+        })
         .find(|b| b["id"] == "b-empty")
         .unwrap();
     assert_eq!(empty_entry["name"], "Fallback Book Title");
@@ -708,10 +729,21 @@ async fn background_book_registration_batches_incremental_rename_retry_offline_s
     .await
     .unwrap();
     let changed_call = register_calls().pop().unwrap();
-    let changed_books = changed_call.body.unwrap()["books"].as_array().unwrap().clone();
+    let changed_books = changed_call.body.unwrap()["books"]
+        .as_array()
+        .unwrap()
+        .clone();
     assert_eq!(changed_books.len(), 2);
-    assert!(changed_books.iter().any(|b| b["id"] == "b-001" && b["name"] == "Renamed 001"));
-    assert!(changed_books.iter().any(|b| b["id"] == "b-002" && b["pages"] == 99));
+    assert!(
+        changed_books
+            .iter()
+            .any(|b| b["id"] == "b-001" && b["name"] == "Renamed 001")
+    );
+    assert!(
+        changed_books
+            .iter()
+            .any(|b| b["id"] == "b-002" && b["pages"] == 99)
+    );
 
     // 4. Failure retry + offline without ERROR logs
     mock.state.register_fail.store(true, Ordering::Relaxed);
@@ -748,7 +780,10 @@ async fn background_book_registration_batches_incremental_rename_retry_offline_s
     .await
     .unwrap();
     let retry_call = register_calls().pop().unwrap();
-    let retry_books = retry_call.body.unwrap()["books"].as_array().unwrap().clone();
+    let retry_books = retry_call.body.unwrap()["books"]
+        .as_array()
+        .unwrap()
+        .clone();
     assert_eq!(retry_books.len(), 1);
     assert_eq!(retry_books[0]["id"], "b-retry");
 

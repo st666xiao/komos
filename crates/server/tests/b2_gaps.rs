@@ -109,7 +109,12 @@ impl TestApp {
             }
             None => Body::empty(),
         };
-        let resp = self.app.clone().oneshot(req.body(body).unwrap()).await.unwrap();
+        let resp = self
+            .app
+            .clone()
+            .oneshot(req.body(body).unwrap())
+            .await
+            .unwrap();
         let (parts, resp_body) = resp.into_parts();
         let bytes = resp_body.collect().await.unwrap().to_bytes();
         let parsed = serde_json::from_slice(&bytes)
@@ -266,10 +271,9 @@ async fn migration_and_komga_import_preserve_compat_and_null_scan_fields() {
         .await
         .unwrap();
     assert_eq!(compat_resp.status(), StatusCode::OK);
-    let compat_json: Value = serde_json::from_slice(
-        &compat_resp.into_body().collect().await.unwrap().to_bytes(),
-    )
-    .unwrap();
+    let compat_json: Value =
+        serde_json::from_slice(&compat_resp.into_body().collect().await.unwrap().to_bytes())
+            .unwrap();
     let compat_obj = compat_json[0].as_object().unwrap();
     assert!(!compat_obj.contains_key("lastScanAt"));
     assert!(!compat_obj.contains_key("lastScanStatus"));
@@ -318,7 +322,12 @@ async fn library_last_scan_time_and_status_lifecycle() {
 
     let (status, compat_detail) = app.admin_get("/api/v1/libraries/lib-a").await;
     assert_eq!(status, StatusCode::OK);
-    assert!(!compat_detail.as_object().unwrap().contains_key("lastScanAt"));
+    assert!(
+        !compat_detail
+            .as_object()
+            .unwrap()
+            .contains_key("lastScanAt")
+    );
     assert!(
         !compat_detail
             .as_object()
@@ -486,7 +495,12 @@ async fn task_list_and_single_cancellation() {
     .unwrap();
     app.state
         .jobs
-        .enqueue(&Task::AnalyzeBook { book_id: "book-1".into() }, 4)
+        .enqueue(
+            &Task::AnalyzeBook {
+                book_id: "book-1".into(),
+            },
+            4,
+        )
         .await
         .unwrap();
     app.state
@@ -516,7 +530,10 @@ async fn task_list_and_single_cancellation() {
     assert!(list[0]["enqueuedAt"].as_str().unwrap().ends_with('Z'));
     assert!(list[0]["startedAt"].as_str().unwrap().ends_with('Z'));
 
-    let queued_book = list.iter().find(|item| item["key"] == "analyze_book:book-1").unwrap();
+    let queued_book = list
+        .iter()
+        .find(|item| item["key"] == "analyze_book:book-1")
+        .unwrap();
     assert_eq!(queued_book["status"], "QUEUED");
     assert_eq!(queued_book["cancellable"], true);
     assert_eq!(queued_book["targetType"], "BOOK");
@@ -559,7 +576,11 @@ async fn task_list_and_single_cancellation() {
     let (_, remaining) = app.admin_get("/api/rr/v1/tasks").await;
     let remaining = remaining.as_array().unwrap();
     assert_eq!(remaining.len(), 2);
-    assert!(!remaining.iter().any(|item| item["key"] == "analyze_book:book-1"));
+    assert!(
+        !remaining
+            .iter()
+            .any(|item| item["key"] == "analyze_book:book-1")
+    );
 
     // Existing DELETE /api/v1/tasks still clears only queued tasks and returns count
     let (status, _, cleared) = app
@@ -677,13 +698,28 @@ async fn user_disabled_blocks_all_auth_and_protects_last_admin() {
 
     // Verify all auth mechanisms work before disable
     for (path, headers) in [
-        ("/api/v2/users/me", vec![("Cookie", session_cookie.as_str())]),
-        ("/api/v2/users/me", vec![("Cookie", remember_cookie.as_str())]),
-        ("/api/v2/users/me", vec![("Authorization", reader_basic.as_str())]),
+        (
+            "/api/v2/users/me",
+            vec![("Cookie", session_cookie.as_str())],
+        ),
+        (
+            "/api/v2/users/me",
+            vec![("Cookie", remember_cookie.as_str())],
+        ),
+        (
+            "/api/v2/users/me",
+            vec![("Authorization", reader_basic.as_str())],
+        ),
         ("/api/v2/users/me", vec![("X-API-Key", reader_key)]),
-        ("/opds/v1.2/catalog", vec![("Authorization", reader_basic.as_str())]),
+        (
+            "/opds/v1.2/catalog",
+            vec![("Authorization", reader_basic.as_str())],
+        ),
         ("/opds/v1.2/catalog", vec![("X-API-Key", reader_key)]),
-        ("/opds/v2/catalog", vec![("Authorization", reader_basic.as_str())]),
+        (
+            "/opds/v2/catalog",
+            vec![("Authorization", reader_basic.as_str())],
+        ),
         ("/opds/v2/catalog", vec![("X-API-Key", reader_key)]),
         ("/koreader/users/auth", vec![("x-auth-user", reader_key)]),
     ] {
@@ -727,15 +763,51 @@ async fn user_disabled_blocks_all_auth_and_protects_last_admin() {
     assert_eq!(code, StatusCode::UNAUTHORIZED);
 
     for (path, headers, expected) in [
-        ("/api/v2/users/me", vec![("Cookie", session_cookie.as_str())], StatusCode::UNAUTHORIZED),
-        ("/api/v2/users/me", vec![("Cookie", remember_cookie.as_str())], StatusCode::UNAUTHORIZED),
-        ("/api/v2/users/me", vec![("Authorization", reader_basic.as_str())], StatusCode::UNAUTHORIZED),
-        ("/api/v2/users/me", vec![("X-API-Key", reader_key)], StatusCode::UNAUTHORIZED),
-        ("/opds/v1.2/catalog", vec![("Authorization", reader_basic.as_str())], StatusCode::UNAUTHORIZED),
-        ("/opds/v1.2/catalog", vec![("X-API-Key", reader_key)], StatusCode::UNAUTHORIZED),
-        ("/opds/v2/catalog", vec![("Authorization", reader_basic.as_str())], StatusCode::UNAUTHORIZED),
-        ("/opds/v2/catalog", vec![("X-API-Key", reader_key)], StatusCode::UNAUTHORIZED),
-        ("/koreader/users/auth", vec![("x-auth-user", reader_key)], StatusCode::FORBIDDEN),
+        (
+            "/api/v2/users/me",
+            vec![("Cookie", session_cookie.as_str())],
+            StatusCode::UNAUTHORIZED,
+        ),
+        (
+            "/api/v2/users/me",
+            vec![("Cookie", remember_cookie.as_str())],
+            StatusCode::UNAUTHORIZED,
+        ),
+        (
+            "/api/v2/users/me",
+            vec![("Authorization", reader_basic.as_str())],
+            StatusCode::UNAUTHORIZED,
+        ),
+        (
+            "/api/v2/users/me",
+            vec![("X-API-Key", reader_key)],
+            StatusCode::UNAUTHORIZED,
+        ),
+        (
+            "/opds/v1.2/catalog",
+            vec![("Authorization", reader_basic.as_str())],
+            StatusCode::UNAUTHORIZED,
+        ),
+        (
+            "/opds/v1.2/catalog",
+            vec![("X-API-Key", reader_key)],
+            StatusCode::UNAUTHORIZED,
+        ),
+        (
+            "/opds/v2/catalog",
+            vec![("Authorization", reader_basic.as_str())],
+            StatusCode::UNAUTHORIZED,
+        ),
+        (
+            "/opds/v2/catalog",
+            vec![("X-API-Key", reader_key)],
+            StatusCode::UNAUTHORIZED,
+        ),
+        (
+            "/koreader/users/auth",
+            vec![("x-auth-user", reader_key)],
+            StatusCode::FORBIDDEN,
+        ),
     ] {
         let (code, _, _) = app.call(Method::GET, path, &headers, None).await;
         assert_eq!(code, expected, "post-disable failed on {path}");
@@ -772,7 +844,13 @@ async fn user_disabled_blocks_all_auth_and_protects_last_admin() {
     let admin2_hash = hash_password_argon2("Admin2-pass-1").unwrap();
     app.state
         .auth_repo
-        .create_user("admin-2", "admin2@b2.test", &admin2_hash, &[Role::Admin], true)
+        .create_user(
+            "admin-2",
+            "admin2@b2.test",
+            &admin2_hash,
+            &[Role::Admin],
+            true,
+        )
         .await
         .unwrap();
     app.state

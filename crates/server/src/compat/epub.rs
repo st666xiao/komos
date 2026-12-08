@@ -145,7 +145,9 @@ pub(super) async fn manifest_data(
     let mut db = state.pools.reader.begin().await.map_err(db_error)?;
     let extension = load_extension(&mut db, id).await?;
     let mut result = Manifest {
-        page_progression_direction: cached_page_progression(&mut db, id).await.map_err(db_error)?,
+        page_progression_direction: cached_page_progression(&mut db, id)
+            .await
+            .map_err(db_error)?,
         ..Manifest::default()
     };
     let base = format!("{base}/resource/");

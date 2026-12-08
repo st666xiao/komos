@@ -6,8 +6,8 @@ use komga_legado::{
 };
 use serde_json::json;
 use std::sync::{
-    Arc,
     atomic::{AtomicBool, AtomicUsize, Ordering},
+    Arc,
 };
 use std::time::Duration;
 use tokio::sync::{Notify, Semaphore};
@@ -401,8 +401,8 @@ async fn dropped_search_cancels_spinning_js_and_releases_permit() {
 async fn pause_only_budget_excludes_queue_wait_from_pausable_timeout() {
     use komga_legado::concurrency::run_with_pausable_timeout;
     use komga_legado::{
-        ExecutionBudget, PriorityGate, RequestContext, RequestPriority, acquire_with_budget_pause,
-        with_request_context,
+        acquire_with_budget_pause, with_request_context, ExecutionBudget, PriorityGate,
+        RequestContext, RequestPriority,
     };
 
     let gate = Arc::new(PriorityGate::new(1));

@@ -75,7 +75,12 @@ async fn resolve_canonical_for_file(
     parsed: &UserProfileFile,
 ) -> Result<String, sqlx::Error> {
     let mut candidates = Vec::new();
-    if let Some(name) = parsed.name.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+    if let Some(name) = parsed
+        .name
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
         candidates.push(name.to_owned());
     }
     if !stem.trim().is_empty() && !candidates.iter().any(|c| c == stem.trim()) {
@@ -227,9 +232,9 @@ pub(crate) async fn reload_user_profiles(state: &AppState) -> anyhow::Result<Rel
                 .iter()
                 .filter_map(|l| {
                     let url = l.url.trim();
-                    let ok = url::Url::parse(url)
-                        .ok()
-                        .is_some_and(|u| matches!(u.scheme(), "http" | "https") && u.host_str().is_some());
+                    let ok = url::Url::parse(url).ok().is_some_and(|u| {
+                        matches!(u.scheme(), "http" | "https") && u.host_str().is_some()
+                    });
                     ok.then(|| CreatorLink {
                         label: if l.label.trim().is_empty() {
                             super::infer_link_label(url)
@@ -256,17 +261,24 @@ pub(crate) async fn reload_user_profiles(state: &AppState) -> anyhow::Result<Rel
                 .map(str::to_owned)
                 .unwrap_or_else(|| chrono::Utc::now().format("%Y-%m-%d").to_string());
 
-            let (avatar_file, avatar_hash) =
-                match find_avatar_in_dir(&subdir, &stem, parsed.avatar.as_deref()).await {
-                    Some((fname, img_bytes)) => match store::store_resized_avatar(state, img_bytes).await {
+            let (avatar_file, avatar_hash) = match find_avatar_in_dir(
+                &subdir,
+                &stem,
+                parsed.avatar.as_deref(),
+            )
+            .await
+            {
+                Some((fname, img_bytes)) => {
+                    match store::store_resized_avatar(state, img_bytes).await {
                         Ok(hash) => (Some(fname), Some(hash)),
                         Err(err) => {
                             tracing::warn!(file = %file_name, error = %super::sanitize_error(&err), "skipping invalid avatar in creator profile directory");
                             (None, None)
                         }
-                    },
-                    None => (None, None),
-                };
+                    }
+                }
+                None => (None, None),
+            };
 
             let mut tx = state.pools.writer.begin_with("BEGIN IMMEDIATE").await?;
             store::ensure_profile_row(&mut tx, kind, &canonical).await?;
@@ -335,10 +347,7 @@ async fn atomic_write(path: &Path, bytes: &[u8]) -> anyhow::Result<()> {
     if let Some(parent) = path.parent() {
         tokio::fs::create_dir_all(parent).await?;
     }
-    let fname = path
-        .file_name()
-        .and_then(|n| n.to_str())
-        .unwrap_or("file");
+    let fname = path.file_name().and_then(|n| n.to_str()).unwrap_or("file");
     let tmp = path.with_file_name(format!(".{fname}.{}.tmp", std::process::id()));
     tokio::fs::write(&tmp, bytes).await?;
     tokio::fs::rename(&tmp, path).await?;

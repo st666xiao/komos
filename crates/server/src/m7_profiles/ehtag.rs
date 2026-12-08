@@ -11,9 +11,7 @@ use std::collections::{HashMap, HashSet};
 use std::io::Read;
 use unicode_normalization::UnicodeNormalization;
 
-use super::{
-    CreatorLink, infer_link_label, is_blocked_image_host, pixiv, store,
-};
+use super::{CreatorLink, infer_link_label, is_blocked_image_host, pixiv, store};
 
 const MAX_EHTAG_GZ_BYTES: usize = 64 * 1024 * 1024;
 const MAX_EHTAG_JSON_BYTES: u64 = 128 * 1024 * 1024;
@@ -219,7 +217,11 @@ pub(crate) fn parse_ehtag_entry(
     let (_, link_imgs, mut parsed_links) = parse_markdown_constructs(raw_links);
 
     let mut raw_image_urls = Vec::new();
-    for url in intro_imgs.into_iter().chain(name_imgs.drain(..)).chain(link_imgs) {
+    for url in intro_imgs
+        .into_iter()
+        .chain(name_imgs.drain(..))
+        .chain(link_imgs)
+    {
         if !raw_image_urls.contains(&url) {
             raw_image_urls.push(url);
         }
@@ -275,9 +277,7 @@ pub(crate) fn parse_ehtag_entry(
 pub(crate) type ParsedEhTagTagName = (String, String, String);
 pub(crate) type ParsedEhTagPayload = (String, Vec<ParsedEhTagEntry>, Vec<ParsedEhTagTagName>);
 
-pub(crate) fn parse_ehtag_gz_payload(
-    gz_bytes: &[u8],
-) -> anyhow::Result<ParsedEhTagPayload> {
+pub(crate) fn parse_ehtag_gz_payload(gz_bytes: &[u8]) -> anyhow::Result<ParsedEhTagPayload> {
     let decoder = GzDecoder::new(gz_bytes);
     let mut raw = Vec::new();
     decoder
@@ -331,7 +331,9 @@ pub(crate) fn parse_ehtag_gz_payload(
             if matches!(ns.as_str(), "artist" | "group") {
                 let raw_intro = info.get("intro").and_then(Value::as_str).unwrap_or("");
                 let raw_links = info.get("links").and_then(Value::as_str).unwrap_or("");
-                entries.push(parse_ehtag_entry(&ns, &tag_key, raw_name, raw_intro, raw_links));
+                entries.push(parse_ehtag_entry(
+                    &ns, &tag_key, raw_name, raw_intro, raw_links,
+                ));
             }
         }
     }
@@ -532,7 +534,8 @@ pub(crate) async fn apply_ehtag_to_creator(
     .fetch_optional(&state.pools.reader)
     .await?;
 
-    let raw_image_urls: Vec<String> = serde_json::from_str(&entry.image_urls_json).unwrap_or_default();
+    let raw_image_urls: Vec<String> =
+        serde_json::from_str(&entry.image_urls_json).unwrap_or_default();
     let ordered_urls = prioritize_image_urls(&raw_image_urls);
 
     let reuse = existing_avatar.as_ref().and_then(|(old_url, old_hash)| {
@@ -664,10 +667,8 @@ pub(crate) async fn rebind_and_apply_ehtag(state: &AppState) -> anyhow::Result<u
         .bind(kind.as_str())
         .fetch_all(&state.pools.reader)
         .await?;
-        let existing_map: HashMap<String, (Option<String>, Option<String>)> = existing
-            .into_iter()
-            .map(|(c, t, s)| (c, (t, s)))
-            .collect();
+        let existing_map: HashMap<String, (Option<String>, Option<String>)> =
+            existing.into_iter().map(|(c, t, s)| (c, (t, s))).collect();
 
         let mut targets: Vec<(String, String, &'static str, bool)> = Vec::new();
         let mut handled = HashSet::new();
@@ -696,7 +697,8 @@ pub(crate) async fn rebind_and_apply_ehtag(state: &AppState) -> anyhow::Result<u
         let mut deferred_pixiv: Vec<(CreatorKind, String, Vec<CreatorLink>)> = Vec::new();
         for (canonical, tag, bind_src, trigger_pixiv) in targets {
             let fetch_inline = trigger_pixiv && inline_pixiv < 5;
-            if apply_ehtag_to_creator(state, kind, &canonical, &tag, bind_src, fetch_inline).await? {
+            if apply_ehtag_to_creator(state, kind, &canonical, &tag, bind_src, fetch_inline).await?
+            {
                 updated += 1;
                 if trigger_pixiv {
                     let ns = match kind {
@@ -746,7 +748,8 @@ pub(crate) fn kana_to_romaji(raw: &str) -> String {
         let c = hira[i];
         if c == 'っ' {
             if i + 1 < hira.len()
-                && let Some(next_roma) = lookup_kana_pair(hira[i + 1], None).or_else(|| lookup_kana_single(hira[i + 1]))
+                && let Some(next_roma) =
+                    lookup_kana_pair(hira[i + 1], None).or_else(|| lookup_kana_single(hira[i + 1]))
                 && let Some(first) = next_roma.chars().next()
                 && first.is_ascii_alphabetic()
             {
@@ -784,39 +787,121 @@ pub(crate) fn kana_to_romaji(raw: &str) -> String {
 fn lookup_kana_pair(a: char, b: Option<char>) -> Option<&'static str> {
     let b = b?;
     Some(match (a, b) {
-        ('き', 'ゃ') => "kya", ('き', 'ゅ') => "kyu", ('き', 'ょ') => "kyo",
-        ('ぎ', 'ゃ') => "gya", ('ぎ', 'ゅ') => "gyu", ('ぎ', 'ょ') => "gyo",
-        ('し', 'ゃ') => "sha", ('し', 'ゅ') => "shu", ('し', 'ょ') => "sho",
-        ('じ', 'ゃ') => "ja",  ('じ', 'ゅ') => "ju",  ('じ', 'ょ') => "jo",
-        ('ち', 'ゃ') => "cha", ('ち', 'ゅ') => "chu", ('ち', 'ょ') => "cho",
-        ('に', 'ゃ') => "nya", ('に', 'ゅ') => "nyu", ('に', 'ょ') => "nyo",
-        ('ひ', 'ゃ') => "hya", ('ひ', 'ゅ') => "hyu", ('ひ', 'ょ') => "hyo",
-        ('び', 'ゃ') => "bya", ('び', 'ゅ') => "byu", ('び', 'ょ') => "byo",
-        ('ぴ', 'ゃ') => "pya", ('ぴ', 'ゅ') => "pyu", ('ぴ', 'ょ') => "pyo",
-        ('み', 'ゃ') => "mya", ('み', 'ゅ') => "myu", ('み', 'ょ') => "myo",
-        ('り', 'ゃ') => "rya", ('り', 'ゅ') => "ryu", ('り', 'ょ') => "ryo",
+        ('き', 'ゃ') => "kya",
+        ('き', 'ゅ') => "kyu",
+        ('き', 'ょ') => "kyo",
+        ('ぎ', 'ゃ') => "gya",
+        ('ぎ', 'ゅ') => "gyu",
+        ('ぎ', 'ょ') => "gyo",
+        ('し', 'ゃ') => "sha",
+        ('し', 'ゅ') => "shu",
+        ('し', 'ょ') => "sho",
+        ('じ', 'ゃ') => "ja",
+        ('じ', 'ゅ') => "ju",
+        ('じ', 'ょ') => "jo",
+        ('ち', 'ゃ') => "cha",
+        ('ち', 'ゅ') => "chu",
+        ('ち', 'ょ') => "cho",
+        ('に', 'ゃ') => "nya",
+        ('に', 'ゅ') => "nyu",
+        ('に', 'ょ') => "nyo",
+        ('ひ', 'ゃ') => "hya",
+        ('ひ', 'ゅ') => "hyu",
+        ('ひ', 'ょ') => "hyo",
+        ('び', 'ゃ') => "bya",
+        ('び', 'ゅ') => "byu",
+        ('び', 'ょ') => "byo",
+        ('ぴ', 'ゃ') => "pya",
+        ('ぴ', 'ゅ') => "pyu",
+        ('ぴ', 'ょ') => "pyo",
+        ('み', 'ゃ') => "mya",
+        ('み', 'ゅ') => "myu",
+        ('み', 'ょ') => "myo",
+        ('り', 'ゃ') => "rya",
+        ('り', 'ゅ') => "ryu",
+        ('り', 'ょ') => "ryo",
         _ => return None,
     })
 }
 
 fn lookup_kana_single(c: char) -> Option<&'static str> {
     Some(match c {
-        'あ' => "a", 'い' => "i", 'う' => "u", 'え' => "e", 'お' => "o",
-        'か' => "ka", 'き' => "ki", 'く' => "ku", 'け' => "ke", 'こ' => "ko",
-        'が' => "ga", 'ぎ' => "gi", 'ぐ' => "gu", 'げ' => "ge", 'ご' => "go",
-        'さ' => "sa", 'し' => "shi", 'す' => "su", 'せ' => "se", 'そ' => "so",
-        'ざ' => "za", 'じ' => "ji", 'ず' => "zu", 'ぜ' => "ze", 'ぞ' => "zo",
-        'た' => "ta", 'ち' => "chi", 'つ' => "tsu", 'て' => "te", 'と' => "to",
-        'だ' => "da", 'ぢ' => "ji", 'づ' => "zu", 'で' => "de", 'ど' => "do",
-        'な' => "na", 'に' => "ni", 'ぬ' => "nu", 'ね' => "ne", 'の' => "no",
-        'は' => "ha", 'ひ' => "hi", 'ふ' => "fu", 'へ' => "he", 'ほ' => "ho",
-        'ば' => "ba", 'び' => "bi", 'ぶ' => "bu", 'べ' => "be", 'ぼ' => "bo",
-        'ぱ' => "pa", 'ぴ' => "pi", 'ぷ' => "pu", 'ぺ' => "pe", 'ぽ' => "po",
-        'ま' => "ma", 'み' => "mi", 'む' => "mu", 'め' => "me", 'も' => "mo",
-        'や' => "ya", 'ゆ' => "yu", 'よ' => "yo",
-        'ら' => "ra", 'り' => "ri", 'る' => "ru", 'れ' => "re", 'ろ' => "ro",
-        'わ' => "wa", 'を' => "o", 'ん' => "n",
-        'ぁ' => "a", 'ぃ' => "i", 'ぅ' => "u", 'ぇ' => "e", 'ぉ' => "o",
+        'あ' => "a",
+        'い' => "i",
+        'う' => "u",
+        'え' => "e",
+        'お' => "o",
+        'か' => "ka",
+        'き' => "ki",
+        'く' => "ku",
+        'け' => "ke",
+        'こ' => "ko",
+        'が' => "ga",
+        'ぎ' => "gi",
+        'ぐ' => "gu",
+        'げ' => "ge",
+        'ご' => "go",
+        'さ' => "sa",
+        'し' => "shi",
+        'す' => "su",
+        'せ' => "se",
+        'そ' => "so",
+        'ざ' => "za",
+        'じ' => "ji",
+        'ず' => "zu",
+        'ぜ' => "ze",
+        'ぞ' => "zo",
+        'た' => "ta",
+        'ち' => "chi",
+        'つ' => "tsu",
+        'て' => "te",
+        'と' => "to",
+        'だ' => "da",
+        'ぢ' => "ji",
+        'づ' => "zu",
+        'で' => "de",
+        'ど' => "do",
+        'な' => "na",
+        'に' => "ni",
+        'ぬ' => "nu",
+        'ね' => "ne",
+        'の' => "no",
+        'は' => "ha",
+        'ひ' => "hi",
+        'ふ' => "fu",
+        'へ' => "he",
+        'ほ' => "ho",
+        'ば' => "ba",
+        'び' => "bi",
+        'ぶ' => "bu",
+        'べ' => "be",
+        'ぼ' => "bo",
+        'ぱ' => "pa",
+        'ぴ' => "pi",
+        'ぷ' => "pu",
+        'ぺ' => "pe",
+        'ぽ' => "po",
+        'ま' => "ma",
+        'み' => "mi",
+        'む' => "mu",
+        'め' => "me",
+        'も' => "mo",
+        'や' => "ya",
+        'ゆ' => "yu",
+        'よ' => "yo",
+        'ら' => "ra",
+        'り' => "ri",
+        'る' => "ru",
+        'れ' => "re",
+        'ろ' => "ro",
+        'わ' => "wa",
+        'を' => "o",
+        'ん' => "n",
+        'ぁ' => "a",
+        'ぃ' => "i",
+        'ぅ' => "u",
+        'ぇ' => "e",
+        'ぉ' => "o",
         'ゔ' => "vu",
         _ => return None,
     })
@@ -936,18 +1021,18 @@ pub(crate) async fn find_candidates(
         Vec::new()
     };
 
-    let circle_entries: Vec<EhTagEntryRow> = if kind == CreatorKind::Author && !local_circles.is_empty()
-    {
-        sqlx::query_as(
-            "SELECT tag, name, raw_name, intro, links_json, image_urls_json, groups_json
+    let circle_entries: Vec<EhTagEntryRow> =
+        if kind == CreatorKind::Author && !local_circles.is_empty() {
+            sqlx::query_as(
+                "SELECT tag, name, raw_name, intro, links_json, image_urls_json, groups_json
              FROM rr_ehtag_entry WHERE namespace = 'group'",
-        )
-        .fetch_all(&state.pools.reader)
-        .await
-        .map_err(db_error)?
-    } else {
-        Vec::new()
-    };
+            )
+            .fetch_all(&state.pools.reader)
+            .await
+            .map_err(db_error)?
+        } else {
+            Vec::new()
+        };
 
     let mut search_forms = Vec::new();
     for n in all_names {
@@ -979,7 +1064,8 @@ pub(crate) async fn find_candidates(
     for (circle_name, circle_key) in &local_circle_keys {
         for ce in &circle_entries {
             if fold_key(&ce.name) == *circle_key || fold_key(&ce.tag) == *circle_key {
-                matching_circle_intros.push((circle_name.clone(), format!("{} {}", ce.intro, ce.raw_name)));
+                matching_circle_intros
+                    .push((circle_name.clone(), format!("{} {}", ce.intro, ce.raw_name)));
             }
         }
     }
@@ -1019,7 +1105,8 @@ pub(crate) async fn find_candidates(
         let mut shared_circles = Vec::new();
         for (circle_name, circle_key) in &local_circle_keys {
             let in_groups = groups.iter().any(|g| fold_key(g) == *circle_key);
-            let in_intro = circle_key.chars().count() >= 2 && entry_text_folded.contains(circle_key);
+            let in_intro =
+                circle_key.chars().count() >= 2 && entry_text_folded.contains(circle_key);
             let reverse_match = matching_circle_intros.iter().any(|(cn, intro_text)| {
                 cn == circle_name && {
                     let intro_k = fold_key(intro_text);
@@ -1053,7 +1140,9 @@ pub(crate) async fn find_candidates(
         let has_x = links
             .iter()
             .any(|l| l.url.contains("x.com/") || l.url.contains("twitter.com/"));
-        let richness = links.len() + usize::from(!entry.intro.is_empty()) + usize::from(!image_urls.is_empty());
+        let richness = links.len()
+            + usize::from(!entry.intro.is_empty())
+            + usize::from(!image_urls.is_empty());
 
         scored.push(ScoredCandidate {
             exact,
@@ -1080,7 +1169,12 @@ pub(crate) async fn find_candidates(
             .cmp(&a.exact)
             .then_with(|| b.shared_circle.cmp(&a.shared_circle))
             .then_with(|| b.similar.cmp(&a.similar))
-            .then_with(|| b.item.shared_circles.len().cmp(&a.item.shared_circles.len()))
+            .then_with(|| {
+                b.item
+                    .shared_circles
+                    .len()
+                    .cmp(&a.item.shared_circles.len())
+            })
             .then_with(|| b.richness.cmp(&a.richness))
             .then_with(|| a.item.tag.cmp(&b.item.tag))
     });

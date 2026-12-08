@@ -53,16 +53,14 @@ pub(crate) async fn record_poster_stddev(state: &AppState, track: &PosterTrack, 
             .execute(&state.pools.writer)
             .await
         }
-        PosterTrack::Series { id } => {
-            sqlx::query(
-                "UPDATE series SET poster_status=?,poster_luma_stddev=?,poster_error=NULL WHERE id=?",
-            )
-            .bind(status)
-            .bind(stddev)
-            .bind(id)
-            .execute(&state.pools.writer)
-            .await
-        }
+        PosterTrack::Series { id } => sqlx::query(
+            "UPDATE series SET poster_status=?,poster_luma_stddev=?,poster_error=NULL WHERE id=?",
+        )
+        .bind(status)
+        .bind(stddev)
+        .bind(id)
+        .execute(&state.pools.writer)
+        .await,
     };
     if let Err(error) = result {
         tracing::warn!(%error, ?track, "failed to record poster luma status");

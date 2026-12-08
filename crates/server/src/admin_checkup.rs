@@ -454,7 +454,10 @@ async fn media_problems(
                     .await
                     .map_err(db_error)?
             };
-            qb.push(" LIMIT ").push_bind(size).push(" OFFSET ").push_bind(page * size);
+            qb.push(" LIMIT ")
+                .push_bind(size)
+                .push(" OFFSET ")
+                .push_bind(page * size);
             let rows: Vec<MediaProblemDbRow> = qb
                 .build_query_as()
                 .fetch_all(&state.pools.reader)
@@ -525,10 +528,7 @@ async fn media_problems(
                 };
                 if size_changed || time_changed {
                     let reason = if size_changed {
-                        format!(
-                            "文件大小变化 {} → {}（未重扫）",
-                            row.file_size, disk_size
-                        )
+                        format!("文件大小变化 {} → {}（未重扫）", row.file_size, disk_size)
                     } else {
                         "文件修改时间已变更（未重扫）".to_owned()
                     };
@@ -555,11 +555,8 @@ async fn media_problems(
 
     let total = items.len() as i64;
     let start = usize::try_from(page * size).unwrap_or(usize::MAX);
-    let page_items: Vec<MediaProblemItem> = items
-        .into_iter()
-        .skip(start)
-        .take(size as usize)
-        .collect();
+    let page_items: Vec<MediaProblemItem> =
+        items.into_iter().skip(start).take(size as usize).collect();
 
     Ok(Json(json!({
         "content": page_items,
@@ -1170,7 +1167,12 @@ async fn regenerate_missing_posters(
         .begin_with("BEGIN IMMEDIATE")
         .await
         .map_err(db_error)?;
-    let enqueued_count = if let Some(book_id) = req.book_id.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+    let enqueued_count = if let Some(book_id) = req
+        .book_id
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
         let exists: bool = sqlx::query_scalar(
             "SELECT EXISTS(SELECT 1 FROM book WHERE id=? AND deleted_at IS NULL)",
         )
@@ -1338,7 +1340,10 @@ pub(crate) async fn run_blank_poster_backfill(
     Ok(())
 }
 
-async fn evaluate_book_poster_for_backfill(state: &AppState, book_id: &str) -> anyhow::Result<bool> {
+async fn evaluate_book_poster_for_backfill(
+    state: &AppState,
+    book_id: &str,
+) -> anyhow::Result<bool> {
     let track = PosterTrack::Book {
         id: book_id.to_owned(),
         archive_revision: None,
@@ -1369,7 +1374,9 @@ async fn evaluate_book_poster_for_backfill(state: &AppState, book_id: &str) -> a
     let cover = state.scanner.book_cover(book_id).await?;
     let picture = match images::cover_source(state, cover).await {
         Ok(picture) => picture,
-        Err(ImageRouteError::Image(error @ (ImageError::Changed | ImageError::Render(_) | ImageError::TooLarge))) => {
+        Err(ImageRouteError::Image(
+            error @ (ImageError::Changed | ImageError::Render(_) | ImageError::TooLarge),
+        )) => {
             images::record_poster_failure(state, &track, &error.to_string()).await;
             return Ok(true);
         }

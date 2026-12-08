@@ -137,7 +137,11 @@ async fn scan_computes_only_fingerprints_and_enqueues_background_hash_job() {
     let mut big_payload = vec![0x41_u8; 2 * 1024 * 1024];
     big_payload[..PNG.len()].copy_from_slice(PNG);
     write_stored_cbz(&series.join("zip_book.cbz"), &[("01.png", &big_payload)]);
-    fs::write(series.join("nonzip_book.cbr"), vec![0x7f_u8; 2 * 1024 * 1024]).unwrap();
+    fs::write(
+        series.join("nonzip_book.cbr"),
+        vec![0x7f_u8; 2 * 1024 * 1024],
+    )
+    .unwrap();
 
     let pools = open(&dir.path().join("db.sqlite")).await;
     add_library(&pools, "lib", &root, true).await;
@@ -176,7 +180,12 @@ async fn scan_computes_only_fingerprints_and_enqueues_background_hash_job() {
     let jobs = queue.list_active().await.unwrap();
     let hash_job = jobs
         .iter()
-        .find(|job| job.task == Task::HashBookFiles { library_id: "lib".into() })
+        .find(|job| {
+            job.task
+                == Task::HashBookFiles {
+                    library_id: "lib".into(),
+                }
+        })
         .expect("HashBookFiles job should be enqueued after scan");
     assert_eq!(hash_job.priority, BACKGROUND_PRIORITY);
     assert!(hash_job.priority < LOWEST_PRIORITY);
@@ -207,10 +216,12 @@ async fn move_and_rename_preserve_book_id_and_progress_without_full_hash() {
     assert_eq!(file_hash, "");
     assert_eq!(fp.len(), 32);
 
-    sqlx::query("INSERT INTO \"user\"(id,email,password_hash) VALUES ('u','u@example.invalid','x')")
-        .execute(&pools.writer)
-        .await
-        .unwrap();
+    sqlx::query(
+        "INSERT INTO \"user\"(id,email,password_hash) VALUES ('u','u@example.invalid','x')",
+    )
+    .execute(&pools.writer)
+    .await
+    .unwrap();
     sqlx::query("INSERT INTO read_progress(book_id,user_id,page,completed) VALUES (?1,'u',1,1)")
         .bind(&book_id)
         .execute(&pools.writer)
@@ -230,12 +241,11 @@ async fn move_and_rename_preserve_book_id_and_progress_without_full_hash() {
     queue.request_scan("lib", false).await.unwrap();
     drain(&pools).await;
 
-    let (kept_book, kept_series, kept_path): (String, String, String) = sqlx::query_as(
-        "SELECT id, series_id, path FROM book WHERE deleted_at IS NULL",
-    )
-    .fetch_one(&pools.reader)
-    .await
-    .unwrap();
+    let (kept_book, kept_series, kept_path): (String, String, String) =
+        sqlx::query_as("SELECT id, series_id, path FROM book WHERE deleted_at IS NULL")
+            .fetch_one(&pools.reader)
+            .await
+            .unwrap();
     assert_eq!(kept_book, book_id);
     assert_eq!(kept_series, series_id);
     assert!(kept_path.ends_with("NewSeries/renamed.cbz"));
@@ -262,11 +272,10 @@ async fn move_and_rename_preserve_book_id_and_progress_without_full_hash() {
     .unwrap();
     queue.request_scan("lib", false).await.unwrap();
     drain(&pools).await;
-    let active_id: String =
-        sqlx::query_scalar("SELECT id FROM book WHERE deleted_at IS NULL")
-            .fetch_one(&pools.reader)
-            .await
-            .unwrap();
+    let active_id: String = sqlx::query_scalar("SELECT id FROM book WHERE deleted_at IS NULL")
+        .fetch_one(&pools.reader)
+        .await
+        .unwrap();
     assert_ne!(active_id, book_id);
 }
 
@@ -322,7 +331,8 @@ async fn background_hash_runs_last_in_batches_and_discards_changed_files() {
         executed
             .iter()
             .take(executed.len() - 1)
-            .all(|(task, prio)| !matches!(task, Task::HashBookFiles { .. }) && *prio >= LOWEST_PRIORITY)
+            .all(|(task, prio)| !matches!(task, Task::HashBookFiles { .. })
+                && *prio >= LOWEST_PRIORITY)
     );
     assert!(matches!(
         executed.last().unwrap().0,
@@ -352,13 +362,12 @@ async fn background_hash_runs_last_in_batches_and_discards_changed_files() {
         .unwrap();
     assert_eq!(mutated_hash, "");
 
-    let untouched: Vec<(String, String)> = sqlx::query_as(
-        "SELECT path, file_hash FROM book WHERE deleted_at IS NULL AND path <> ?1",
-    )
-    .bind(&unhashed_path)
-    .fetch_all(&pools.reader)
-    .await
-    .unwrap();
+    let untouched: Vec<(String, String)> =
+        sqlx::query_as("SELECT path, file_hash FROM book WHERE deleted_at IS NULL AND path <> ?1")
+            .bind(&unhashed_path)
+            .fetch_all(&pools.reader)
+            .await
+            .unwrap();
     assert_eq!(untouched.len(), 19);
     for (path, hash) in untouched {
         assert_eq!(hash, komga_archive::hash_file(Path::new(&path)).unwrap());
@@ -424,11 +433,12 @@ async fn fingerprint_collision_computes_on_demand_full_hash_for_duplicates_and_m
     queue.request_scan("lib", false).await.unwrap();
     drain(&pools).await;
 
-    let a1_deleted: bool = sqlx::query_scalar("SELECT deleted_at IS NOT NULL FROM book WHERE id=?1")
-        .bind(&a1_id)
-        .fetch_one(&pools.reader)
-        .await
-        .unwrap();
+    let a1_deleted: bool =
+        sqlx::query_scalar("SELECT deleted_at IS NOT NULL FROM book WHERE id=?1")
+            .bind(&a1_id)
+            .fetch_one(&pools.reader)
+            .await
+            .unwrap();
     let impostor_id: String = sqlx::query_scalar("SELECT id FROM book WHERE name='impostor'")
         .fetch_one(&pools.reader)
         .await

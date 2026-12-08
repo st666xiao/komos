@@ -155,9 +155,21 @@ async fn wall_feeds_count_and_page_the_same_visible_matches() {
         assert_eq!(body["content"][0]["id"], first, "{uri}: {body}");
         assert_eq!(body["content"].as_array().unwrap().len(), 1);
     }
-    let (_, facets) = post(&app, &format!("{FACETS}?wall_feed=on-deck"), "reader", json!({})).await;
+    let (_, facets) = post(
+        &app,
+        &format!("{FACETS}?wall_feed=on-deck"),
+        "reader",
+        json!({}),
+    )
+    .await;
     assert_eq!(facets["total"], 1, "{facets}");
-    let (_, books) = post(&app, &format!("{BOOKS}?hide_read_except_favorites=true"), "reader", json!({})).await;
+    let (_, books) = post(
+        &app,
+        &format!("{BOOKS}?hide_read_except_favorites=true"),
+        "reader",
+        json!({}),
+    )
+    .await;
     assert_eq!(books["totalElements"], 4, "{books}");
     let rows = books["content"].as_array().unwrap();
     assert!(rows.iter().any(|book| book["id"] == "done-1"));

@@ -144,14 +144,13 @@ async fn upsert_alias(
         .await
         .map_err(db_error)?;
 
-    let existing_target: Option<String> = sqlx::query_scalar(
-        "SELECT canonical FROM rr_creator_alias WHERE kind = ? AND alias = ?",
-    )
-    .bind(kind)
-    .bind(canonical)
-    .fetch_optional(&mut *tx)
-    .await
-    .map_err(db_error)?;
+    let existing_target: Option<String> =
+        sqlx::query_scalar("SELECT canonical FROM rr_creator_alias WHERE kind = ? AND alias = ?")
+            .bind(kind)
+            .bind(canonical)
+            .fetch_optional(&mut *tx)
+            .await
+            .map_err(db_error)?;
     if let Some(target) = existing_target {
         let message = if target == alias {
             "Alias cycle is not allowed"
@@ -172,15 +171,13 @@ async fn upsert_alias(
     .await
     .map_err(db_error)?;
 
-    sqlx::query(
-        "UPDATE rr_creator_alias SET canonical = ? WHERE kind = ? AND canonical = ?",
-    )
-    .bind(canonical)
-    .bind(kind)
-    .bind(alias)
-    .execute(&mut *tx)
-    .await
-    .map_err(db_error)?;
+    sqlx::query("UPDATE rr_creator_alias SET canonical = ? WHERE kind = ? AND canonical = ?")
+        .bind(canonical)
+        .bind(kind)
+        .bind(alias)
+        .execute(&mut *tx)
+        .await
+        .map_err(db_error)?;
 
     crate::m7_profiles::store::merge_alias_profile_tx(&mut tx, req.kind, alias, canonical).await?;
 
@@ -287,7 +284,10 @@ fn parse_sort<'a>(raw: Option<&'a str>, default_key: &'static str) -> (&'a str, 
     (key, dir.eq_ignore_ascii_case("desc"))
 }
 
-fn push_creator_list_order(q: &mut QueryBuilder<'_, Sqlite>, sort: Option<&str>) -> Result<(), ApiError> {
+fn push_creator_list_order(
+    q: &mut QueryBuilder<'_, Sqlite>,
+    sort: Option<&str>,
+) -> Result<(), ApiError> {
     let (sort_key, desc) = parse_sort(sort, "name");
     let dir = if desc { " DESC" } else { " ASC" };
     match sort_key {
@@ -364,8 +364,15 @@ fn basename(path: &str) -> &str {
     path.rsplit(['/', '\\']).next().unwrap_or(path)
 }
 
-fn event_from_book_or_series(path: Option<&str>, book_name: Option<&str>, series_name: Option<&str>) -> Option<String> {
-    for candidate in [path.map(basename), book_name, series_name].into_iter().flatten() {
+fn event_from_book_or_series(
+    path: Option<&str>,
+    book_name: Option<&str>,
+    series_name: Option<&str>,
+) -> Option<String> {
+    for candidate in [path.map(basename), book_name, series_name]
+        .into_iter()
+        .flatten()
+    {
         let trimmed = candidate.trim();
         if trimmed.is_empty() {
             continue;
@@ -514,10 +521,7 @@ fn filter_and_paginate_raw(
         }
     }
 
-    let target_initial = params
-        .initial
-        .as_deref()
-        .and_then(normalize_initial_filter);
+    let target_initial = params.initial.as_deref().and_then(normalize_initial_filter);
     let filtered: Vec<CreatorRow> = if let Some(bucket) = target_initial {
         after_search
             .into_iter()
@@ -533,7 +537,11 @@ fn filter_and_paginate_raw(
     } else {
         clamp_size(params.size)
     };
-    let number = if params.unpaged { 0 } else { i64::from(params.page) };
+    let number = if params.unpaged {
+        0
+    } else {
+        i64::from(params.page)
+    };
     let page_rows = if params.unpaged {
         filtered
     } else {
@@ -686,7 +694,12 @@ async fn list_authors(
           LEFT JOIN rr_creator_alias ca ON ca.kind = 'author' AND ca.alias = ba.name
           WHERE trim(ba.name) <> ''",
     );
-    if let Some(role) = params.role.as_deref().map(str::trim).filter(|r| !r.is_empty()) {
+    if let Some(role) = params
+        .role
+        .as_deref()
+        .map(str::trim)
+        .filter(|r| !r.is_empty())
+    {
         q.push(" AND ba.role = ").push_bind(role.to_owned());
     }
     q.push(" GROUP BY COALESCE(ca.canonical, ba.name)");
@@ -717,10 +730,13 @@ async fn list_authors(
         .into_iter()
         .map(|row| {
             let extra = extras.remove(&row.name).unwrap_or_default();
-            let profile = profiles.remove(&row.name).unwrap_or(crate::m7_profiles::ProfileSummary {
-                has_profile: false,
-                avatar_url: None,
-            });
+            let profile =
+                profiles
+                    .remove(&row.name)
+                    .unwrap_or(crate::m7_profiles::ProfileSummary {
+                        has_profile: false,
+                        avatar_url: None,
+                    });
             let primary_circle = extra
                 .circle_counts
                 .into_iter()
@@ -802,10 +818,13 @@ async fn list_circles(
         .into_iter()
         .map(|row| {
             let extra = extras.remove(&row.name).unwrap_or_default();
-            let profile = profiles.remove(&row.name).unwrap_or(crate::m7_profiles::ProfileSummary {
-                has_profile: false,
-                avatar_url: None,
-            });
+            let profile =
+                profiles
+                    .remove(&row.name)
+                    .unwrap_or(crate::m7_profiles::ProfileSummary {
+                        has_profile: false,
+                        avatar_url: None,
+                    });
             let mut members: Vec<(String, usize)> = extra
                 .author_books
                 .into_iter()
@@ -873,12 +892,26 @@ async fn author_detail(
     )
     .push_bind(json!(names).to_string())
     .push("))");
-    if let Some(role) = params.role.as_deref().map(str::trim).filter(|r| !r.is_empty()) {
+    if let Some(role) = params
+        .role
+        .as_deref()
+        .map(str::trim)
+        .filter(|r| !r.is_empty())
+    {
         q.push(" AND ba.role = ").push_bind(role.to_owned());
     }
     q.push(" ORDER BY vb.created_at DESC, vb.number ASC, vb.id DESC");
 
-    type BookDetailRow = (String, String, Option<String>, i64, String, i64, Option<i64>, Option<String>);
+    type BookDetailRow = (
+        String,
+        String,
+        Option<String>,
+        i64,
+        String,
+        i64,
+        Option<i64>,
+        Option<String>,
+    );
     let rows: Vec<BookDetailRow> = q
         .build_query_as()
         .fetch_all(&state.pools.reader)
@@ -894,7 +927,9 @@ async fn author_detail(
     let mut in_progress_candidate: Option<(String, Option<i64>)> = None;
     let mut unread_candidate: Option<(String, Option<i64>)> = None;
 
-    for (book_id, series_id, created_iso, _number, media_status, completed, rp_page, circle_name) in rows {
+    for (book_id, series_id, created_iso, _number, media_status, completed, rp_page, circle_name) in
+        rows
+    {
         if !seen_books.insert(book_id.clone()) {
             continue;
         }
@@ -1037,9 +1072,23 @@ async fn circle_detail(
     let mut in_progress_candidate: Option<(String, Option<i64>)> = None;
     let mut unread_candidate: Option<(String, Option<i64>)> = None;
 
-    for (book_id, path, book_name, series_name, created_iso, media_status, completed, rp_page, author_name) in rows {
+    for (
+        book_id,
+        path,
+        book_name,
+        series_name,
+        created_iso,
+        media_status,
+        completed,
+        rp_page,
+        author_name,
+    ) in rows
+    {
         if let Some(author) = author_name.filter(|a| !a.trim().is_empty()) {
-            member_books.entry(author).or_default().insert(book_id.clone());
+            member_books
+                .entry(author)
+                .or_default()
+                .insert(book_id.clone());
         }
         if !seen_books.insert(book_id.clone()) {
             continue;
@@ -1048,7 +1097,8 @@ async fn circle_detail(
             latest_date = created_iso;
         }
         if latest_event.is_none() {
-            latest_event = event_from_book_or_series(Some(&path), Some(&book_name), Some(&series_name));
+            latest_event =
+                event_from_book_or_series(Some(&path), Some(&book_name), Some(&series_name));
         }
         if cover_book_ids.len() < 3 && media_status == "READY" {
             cover_book_ids.push(book_id.clone());
@@ -1171,7 +1221,12 @@ async fn list_creator_series(
             )
             .push_bind(json!(names).to_string())
             .push("))");
-            if let Some(role) = params.role.as_deref().map(str::trim).filter(|r| !r.is_empty()) {
+            if let Some(role) = params
+                .role
+                .as_deref()
+                .map(str::trim)
+                .filter(|r| !r.is_empty())
+            {
                 q.push(" AND ba.role = ").push_bind(role.to_owned());
             }
             q.push(")");
@@ -1207,7 +1262,11 @@ async fn list_creator_series(
     q.push(", s.id)");
 
     let page_size = clamp_size(params.size);
-    let number = if params.unpaged { 0 } else { i64::from(params.page) };
+    let number = if params.unpaged {
+        0
+    } else {
+        i64::from(params.page)
+    };
     q.push(", selected AS MATERIALIZED (SELECT id, row_number() OVER () AS ordinal FROM matched");
     if !params.unpaged {
         q.push(" LIMIT ")
@@ -1236,7 +1295,11 @@ async fn list_creator_series(
         .collect();
     let mut events = load_series_events(state, user, &libraries, &series_ids).await?;
     for item in &mut rows {
-        let sid = item.get("id").and_then(Value::as_str).unwrap_or_default().to_owned();
+        let sid = item
+            .get("id")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned();
         let sname = item.get("name").and_then(Value::as_str).map(str::to_owned);
         let ev = events
             .remove(&sid)
@@ -1252,7 +1315,11 @@ async fn list_creator_series(
             rows,
             total,
             number,
-            size: if params.unpaged { total.max(20) } else { page_size },
+            size: if params.unpaged {
+                total.max(20)
+            } else {
+                page_size
+            },
             sorted: true,
         }
         .json(),
@@ -1321,7 +1388,12 @@ async fn author_books(
     )
     .push_bind(json!(names).to_string())
     .push("))");
-    if let Some(role) = params.role.as_deref().map(str::trim).filter(|r| !r.is_empty()) {
+    if let Some(role) = params
+        .role
+        .as_deref()
+        .map(str::trim)
+        .filter(|r| !r.is_empty())
+    {
         q.push(" AND ba.role = ").push_bind(role.to_owned());
     }
     q.push(")");
@@ -1349,7 +1421,11 @@ async fn author_books(
     q.push(", b.id)");
 
     let page_size = clamp_size(params.size);
-    let number = if params.unpaged { 0 } else { i64::from(params.page) };
+    let number = if params.unpaged {
+        0
+    } else {
+        i64::from(params.page)
+    };
     q.push(", selected AS MATERIALIZED (SELECT id, row_number() OVER () AS ordinal FROM matched");
     if !params.unpaged {
         q.push(" LIMIT ")
@@ -1415,7 +1491,11 @@ async fn author_books(
             rows,
             total,
             number,
-            size: if params.unpaged { total.max(20) } else { page_size },
+            size: if params.unpaged {
+                total.max(20)
+            } else {
+                page_size
+            },
             sorted: true,
         }
         .json(),
@@ -1633,8 +1713,8 @@ async fn alias_suggestions(
         let similar_name = target_names
             .iter()
             .any(|t| cand_names.iter().any(|c| names_similar(t, c)));
-        let shared_partner = target_partners
-            .is_some_and(|tp| !tp.is_disjoint(&cand_stats.partners));
+        let shared_partner =
+            target_partners.is_some_and(|tp| !tp.is_disjoint(&cand_stats.partners));
         let ext_tag = target_ext_tags.is_some_and(|te| {
             !te.is_disjoint(&cand_stats.ext_tags) || !te.is_disjoint(&cand_norm_keys)
         }) || !cand_stats.ext_tags.is_disjoint(&target_norm_keys);

@@ -633,7 +633,11 @@ async fn upload(
     current.require_admin()?;
     let (bytes, selected) = shared::parse_upload(multipart, &headers, query.as_deref()).await?;
     let upload_stddev = if selected {
-        state.imaging.luma_stddev_bytes(bytes.clone().into()).await.ok()
+        state
+            .imaging
+            .luma_stddev_bytes(bytes.clone().into())
+            .await
+            .ok()
     } else {
         None
     };
@@ -689,8 +693,15 @@ async fn upload(
         } else {
             images::reset_poster_status(&mut tx, table(kind), &poster.owner_id).await?;
         }
-        record_thumbnail_history(&state, &mut tx, kind, &poster.owner_id, "uploaded", "USER_UPLOADED")
-            .await?;
+        record_thumbnail_history(
+            &state,
+            &mut tx,
+            kind,
+            &poster.owner_id,
+            "uploaded",
+            "USER_UPLOADED",
+        )
+        .await?;
     }
     let event = thumbnail_event(&mut tx, kind, &poster.owner_id, selected, false).await?;
     let dto = shared::persist(&state, tx, poster, bytes, event).await?;
@@ -940,7 +951,14 @@ pub(super) async fn kobo_cover(
     if let Some(upload) = upload {
         catalog::require(state, user, Kind::Book, &upload.owner_id).await?;
         return PosterImage::Upload(upload)
-            .serve(state, images::COVER_WIDTH, None, true, &HeaderMap::new(), None)
+            .serve(
+                state,
+                images::COVER_WIDTH,
+                None,
+                true,
+                &HeaderMap::new(),
+                None,
+            )
             .await?
             .map(Some)
             .ok_or_else(|| missing().into());

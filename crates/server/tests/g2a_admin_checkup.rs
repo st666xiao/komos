@@ -8,12 +8,7 @@ use komga_core::{AppConfig, Role};
 use komga_db::DbPools;
 use komga_server::{AppState, auth::sha512_hex, build_app_router};
 use serde_json::{Value, json};
-use std::{
-    fs,
-    io::Write,
-    path::Path,
-    time::Instant,
-};
+use std::{fs, io::Write, path::Path, time::Instant};
 use tower::ServiceExt;
 use zip::{CompressionMethod, ZipWriter, write::SimpleFileOptions};
 
@@ -220,7 +215,12 @@ impl TestApp {
             }
             None => Body::empty(),
         };
-        let resp = self.app.clone().oneshot(req.body(payload).unwrap()).await.unwrap();
+        let resp = self
+            .app
+            .clone()
+            .oneshot(req.body(payload).unwrap())
+            .await
+            .unwrap();
         let status = resp.status();
         let bytes = resp.into_body().collect().await.unwrap().to_bytes();
         let value = if bytes.is_empty() {
@@ -280,7 +280,11 @@ async fn g2a_admin_endpoints_enforce_auth_and_handle_empty_db() {
 
     for (method, path, body) in &endpoints {
         let (anon_status, _) = app.call(method.clone(), path, None, body.clone()).await;
-        assert_eq!(anon_status, StatusCode::UNAUTHORIZED, "{method} {path} anon");
+        assert_eq!(
+            anon_status,
+            StatusCode::UNAUTHORIZED,
+            "{method} {path} anon"
+        );
         let (user_status, _) = app
             .call(method.clone(), path, Some(USER_KEY), body.clone())
             .await;
@@ -288,7 +292,12 @@ async fn g2a_admin_endpoints_enforce_auth_and_handle_empty_db() {
     }
 
     let (st, checkup) = app
-        .call(Method::GET, "/api/rr/v1/admin/checkup", Some(ADMIN_KEY), None)
+        .call(
+            Method::GET,
+            "/api/rr/v1/admin/checkup",
+            Some(ADMIN_KEY),
+            None,
+        )
         .await;
     assert_eq!(st, StatusCode::OK);
     assert_eq!(checkup["mediaProblems"]["total"], 0);
@@ -391,7 +400,12 @@ async fn g2a_media_problems_and_compat_endpoint() {
 
     // Checkup counts
     let (st, checkup) = app
-        .call(Method::GET, "/api/rr/v1/admin/checkup", Some(ADMIN_KEY), None)
+        .call(
+            Method::GET,
+            "/api/rr/v1/admin/checkup",
+            Some(ADMIN_KEY),
+            None,
+        )
         .await;
     assert_eq!(st, StatusCode::OK);
     assert_eq!(checkup["mediaProblems"]["error"], 1);
@@ -472,7 +486,12 @@ async fn g2a_duplicates_confirmed_and_pending_with_recommendations() {
 
     // Confirmed duplicate group (same file_size=1000, same file_hash='aaaa...')
     for (id, path, created, page) in [
-        ("c1", "/lib/S1/a_very_long_folder_name/book.cbz", "2026-01-01T00:00:00Z", Some(12)),
+        (
+            "c1",
+            "/lib/S1/a_very_long_folder_name/book.cbz",
+            "2026-01-01T00:00:00Z",
+            Some(12),
+        ),
         ("c2", "/lib/S1/b.cbz", "2026-01-02T00:00:00Z", None),
     ] {
         sqlx::query(
@@ -492,19 +511,31 @@ async fn g2a_duplicates_confirmed_and_pending_with_recommendations() {
             .await
             .unwrap();
         if let Some(p) = page {
-            sqlx::query("INSERT INTO read_progress(book_id,user_id,page,completed) VALUES (?,'admin',?,0)")
-                .bind(id)
-                .bind(p)
-                .execute(&app.state.pools.writer)
-                .await
-                .unwrap();
+            sqlx::query(
+                "INSERT INTO read_progress(book_id,user_id,page,completed) VALUES (?,'admin',?,0)",
+            )
+            .bind(id)
+            .bind(p)
+            .execute(&app.state.pools.writer)
+            .await
+            .unwrap();
         }
     }
 
     // Pending duplicate group (same size=2000, same fingerprint='fp-pending', one missing file_hash)
     for (id, path, hash, created) in [
-        ("p1", "/lib/S1/inbox/extra_long_copy.cbz", "", "2026-01-05T00:00:00Z"),
-        ("p2", "/lib/S1/clean.cbz", "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "2026-01-05T00:00:00Z"),
+        (
+            "p1",
+            "/lib/S1/inbox/extra_long_copy.cbz",
+            "",
+            "2026-01-05T00:00:00Z",
+        ),
+        (
+            "p2",
+            "/lib/S1/clean.cbz",
+            "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "2026-01-05T00:00:00Z",
+        ),
     ] {
         sqlx::query(
             "INSERT INTO book(id,series_id,library_id,name,path,file_size,file_hash,file_fingerprint,file_last_modified,created_at)
@@ -549,7 +580,12 @@ async fn g2a_duplicates_confirmed_and_pending_with_recommendations() {
     }
 
     let (st, checkup) = app
-        .call(Method::GET, "/api/rr/v1/admin/checkup", Some(ADMIN_KEY), None)
+        .call(
+            Method::GET,
+            "/api/rr/v1/admin/checkup",
+            Some(ADMIN_KEY),
+            None,
+        )
         .await;
     assert_eq!(st, StatusCode::OK);
     assert_eq!(checkup["duplicateFiles"]["confirmedGroups"], 1);
@@ -563,7 +599,12 @@ async fn g2a_duplicates_confirmed_and_pending_with_recommendations() {
 
     // Compat endpoint still returns only confirmed duplicates (c1, c2)
     let (st, compat_dups) = app
-        .call(Method::GET, "/api/v1/books/duplicates", Some(ADMIN_KEY), None)
+        .call(
+            Method::GET,
+            "/api/v1/books/duplicates",
+            Some(ADMIN_KEY),
+            None,
+        )
         .await;
     assert_eq!(st, StatusCode::OK);
     assert_eq!(compat_dups["totalElements"], 2);
@@ -611,9 +652,18 @@ async fn g2a_blank_poster_detection_cache_skip_threshold_and_backfill() {
     fs::create_dir_all(&s_fail).unwrap();
     fs::create_dir_all(&s_none).unwrap();
 
-    write_cbz(&s_blank.join("blank.cbz"), &[("01.png", &make_solid_png(64, 96, 255))]);
-    write_cbz(&s_good.join("good.cbz"), &[("01.png", &make_contrast_png(64, 96))]);
-    write_cbz(&s_fail.join("fail.cbz"), &[("01.png", b"\x89PNG\r\n\x1a\ncorrupt-payload")]);
+    write_cbz(
+        &s_blank.join("blank.cbz"),
+        &[("01.png", &make_solid_png(64, 96, 255))],
+    );
+    write_cbz(
+        &s_good.join("good.cbz"),
+        &[("01.png", &make_contrast_png(64, 96))],
+    );
+    write_cbz(
+        &s_fail.join("fail.cbz"),
+        &[("01.png", b"\x89PNG\r\n\x1a\ncorrupt-payload")],
+    );
     write_epub_without_cover(&s_none.join("nocover.epub"));
 
     sqlx::query("INSERT INTO library(id,name,root,scan_epub) VALUES ('lib','Lib',?,1)")
@@ -698,7 +748,12 @@ async fn g2a_blank_poster_detection_cache_skip_threshold_and_backfill() {
 
     // 4. Missing posters list by kind & reason
     let (st, checkup) = app
-        .call(Method::GET, "/api/rr/v1/admin/checkup", Some(ADMIN_KEY), None)
+        .call(
+            Method::GET,
+            "/api/rr/v1/admin/checkup",
+            Some(ADMIN_KEY),
+            None,
+        )
         .await;
     assert_eq!(st, StatusCode::OK);
     assert_eq!(checkup["missingPosters"]["books"]["blank"], 1);
@@ -783,7 +838,12 @@ async fn g2a_blank_poster_detection_cache_skip_threshold_and_backfill() {
         .execute(&app_strict.state.pools.writer)
         .await
         .unwrap();
-    app_strict.state.jobs.request_scan("l", false).await.unwrap();
+    app_strict
+        .state
+        .jobs
+        .request_scan("l", false)
+        .await
+        .unwrap();
     app_strict.drain_jobs().await;
     let solid_id: String = sqlx::query_scalar("SELECT id FROM book WHERE name='solid'")
         .fetch_one(&app_strict.state.pools.reader)
@@ -952,10 +1012,7 @@ async fn g2a_history_records_add_move_delete_and_thumbnail_changes() {
         .await;
     assert_eq!(st, StatusCode::OK);
     let rows = history["content"].as_array().unwrap();
-    let types: Vec<&str> = rows
-        .iter()
-        .filter_map(|r| r["type"].as_str())
-        .collect();
+    let types: Vec<&str> = rows.iter().filter_map(|r| r["type"].as_str()).collect();
     assert!(types.contains(&"BookAdded"), "types={types:?}");
     assert!(types.contains(&"BookMoved"), "types={types:?}");
     assert!(types.contains(&"BookThumbnailChanged"), "types={types:?}");
@@ -981,7 +1038,13 @@ async fn bench_g2a_checkup_and_stats_5501() {
     let state = AppState::new(config, pools);
     state
         .auth_repo
-        .create_user("bench-admin", "bench@g2a.test", "unused", &[Role::Admin], true)
+        .create_user(
+            "bench-admin",
+            "bench@g2a.test",
+            "unused",
+            &[Role::Admin],
+            true,
+        )
         .await
         .unwrap();
     state
@@ -1039,7 +1102,10 @@ async fn g5_stats_process_commit_and_series_readers() {
     let app = TestApp::new().await;
     let lib_root = app.dir.path().join("lib");
     let s1 = lib_root.join("SeriesReaders");
-    write_cbz(&s1.join("vol01.cbz"), &[("01.png", &make_contrast_png(40, 60))]);
+    write_cbz(
+        &s1.join("vol01.cbz"),
+        &[("01.png", &make_contrast_png(40, 60))],
+    );
 
     sqlx::query("INSERT INTO library(id,name,root) VALUES ('l1','Lib',?)")
         .bind(lib_root.to_str().unwrap())
@@ -1068,9 +1134,15 @@ async fn g5_stats_process_commit_and_series_readers() {
         .await;
     assert_eq!(st, StatusCode::OK);
     let commit = stats_json["process"]["commit"].as_str().unwrap_or("");
-    assert!(!commit.is_empty() && commit != "unknown", "stats={stats_json}");
+    assert!(
+        !commit.is_empty() && commit != "unknown",
+        "stats={stats_json}"
+    );
     let build_time = stats_json["process"]["buildTime"].as_str().unwrap_or("");
-    assert!(!build_time.is_empty() && build_time != "unknown", "stats={stats_json}");
+    assert!(
+        !build_time.is_empty() && build_time != "unknown",
+        "stats={stats_json}"
+    );
 
     let (st, readers_json) = app
         .call(

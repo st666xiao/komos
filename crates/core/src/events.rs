@@ -247,14 +247,21 @@ impl Event {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ScanProgress {
     /// Walking the folders; the total is not known yet.
-    Discovering { found: u64 },
-    Processing { done: u64, total: u64 },
+    Discovering {
+        found: u64,
+    },
+    Processing {
+        done: u64,
+        total: u64,
+    },
 }
 
 impl ScanProgress {
     pub fn json(self) -> Value {
         match self {
-            Self::Discovering { found } => json!({"phase": "DISCOVERING", "done": found, "total": null}),
+            Self::Discovering { found } => {
+                json!({"phase": "DISCOVERING", "done": found, "total": null})
+            }
             Self::Processing { done, total } => {
                 json!({"phase": "PROCESSING", "done": done, "total": total})
             }

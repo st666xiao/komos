@@ -117,26 +117,121 @@ async fn scan_populates_authors_and_circle_mode_on_synthetic_doujinshi_library()
 
     // 25 synthetic doujinshi files that SHOULD parse authors + 5 anti-examples that MUST NOT.
     let expected_parse = [
-        ("Doujin01", "[たなか屋 (たなかイチミ)] 作品01 (オリジナル) [中国翻訳].cbz", Some("たなか屋"), vec!["たなかイチミ"]),
-        ("Doujin02", "(C99) [ゆらゆら (せゆーら)] 作品02 (東方Project) [DL版].cbz", Some("ゆらゆら"), vec!["せゆーら"]),
-        ("Doujin03", "(COMIC1☆20) [SigMart (SigMa)] 作品03 (原神) [無修正].cbz", Some("SigMart"), vec!["SigMa"]),
-        ("Doujin04", "[星井工房 (星井ガル、助手B)] 作品04 [整合版汉化].cbz", Some("星井工房"), vec!["星井ガル", "助手B"]),
-        ("Doujin05", "[安德鲁 & Gokkio] 作品05 [Chinese].cbz", None, vec!["安德鲁", "Gokkio"]),
-        ("Doujin06", "[ちゃえ] 作品06 [中国翻訳].cbz", None, vec!["ちゃえ"]),
-        ("Doujin07", "【桜庭亭（桜庭ユウ）】作品07（艦これ）【中国語】.cbz", Some("桜庭亭"), vec!["桜庭ユウ"]),
-        ("Doujin08", "(例大祭20) [幻想堂 (霧雨)] 作品08 [English].cbz", Some("幻想堂"), vec!["霧雨"]),
-        ("Doujin09", "[中文] [りゆさ] 作品09 [DL版].cbz", None, vec!["りゆさ"]),
-        ("Doujin10", "[Circle10 (Artist10A & Artist10B)] 作品10.cbz", Some("Circle10"), vec!["Artist10A", "Artist10B"]),
-        ("Doujin11", "[Circle11 (Artist11A × Artist11B)] 作品11 [全彩].cbz", Some("Circle11"), vec!["Artist11A", "Artist11B"]),
-        ("Doujin12", "[Circle12 (Artist12)] 作品12 | 副标题 (Parody12) [个人汉化].cbz", Some("Circle12"), vec!["Artist12"]),
-        ("Doujin13", "(C104) [Circle13 (Artist13)] 作品13 [AI生成].cbz", Some("Circle13"), vec!["Artist13"]),
-        ("Doujin14", "[Circle14 (Artist14)] 作品14 (39) [无修正].cbz", Some("Circle14"), vec!["Artist14"]),
-        ("Doujin15", "[C102] [Circle15 (Artist15)] 作品15 [日本語].cbz", Some("Circle15"), vec!["Artist15"]),
+        (
+            "Doujin01",
+            "[たなか屋 (たなかイチミ)] 作品01 (オリジナル) [中国翻訳].cbz",
+            Some("たなか屋"),
+            vec!["たなかイチミ"],
+        ),
+        (
+            "Doujin02",
+            "(C99) [ゆらゆら (せゆーら)] 作品02 (東方Project) [DL版].cbz",
+            Some("ゆらゆら"),
+            vec!["せゆーら"],
+        ),
+        (
+            "Doujin03",
+            "(COMIC1☆20) [SigMart (SigMa)] 作品03 (原神) [無修正].cbz",
+            Some("SigMart"),
+            vec!["SigMa"],
+        ),
+        (
+            "Doujin04",
+            "[星井工房 (星井ガル、助手B)] 作品04 [整合版汉化].cbz",
+            Some("星井工房"),
+            vec!["星井ガル", "助手B"],
+        ),
+        (
+            "Doujin05",
+            "[安德鲁 & Gokkio] 作品05 [Chinese].cbz",
+            None,
+            vec!["安德鲁", "Gokkio"],
+        ),
+        (
+            "Doujin06",
+            "[ちゃえ] 作品06 [中国翻訳].cbz",
+            None,
+            vec!["ちゃえ"],
+        ),
+        (
+            "Doujin07",
+            "【桜庭亭（桜庭ユウ）】作品07（艦これ）【中国語】.cbz",
+            Some("桜庭亭"),
+            vec!["桜庭ユウ"],
+        ),
+        (
+            "Doujin08",
+            "(例大祭20) [幻想堂 (霧雨)] 作品08 [English].cbz",
+            Some("幻想堂"),
+            vec!["霧雨"],
+        ),
+        (
+            "Doujin09",
+            "[中文] [りゆさ] 作品09 [DL版].cbz",
+            None,
+            vec!["りゆさ"],
+        ),
+        (
+            "Doujin10",
+            "[Circle10 (Artist10A & Artist10B)] 作品10.cbz",
+            Some("Circle10"),
+            vec!["Artist10A", "Artist10B"],
+        ),
+        (
+            "Doujin11",
+            "[Circle11 (Artist11A × Artist11B)] 作品11 [全彩].cbz",
+            Some("Circle11"),
+            vec!["Artist11A", "Artist11B"],
+        ),
+        (
+            "Doujin12",
+            "[Circle12 (Artist12)] 作品12 | 副标题 (Parody12) [个人汉化].cbz",
+            Some("Circle12"),
+            vec!["Artist12"],
+        ),
+        (
+            "Doujin13",
+            "(C104) [Circle13 (Artist13)] 作品13 [AI生成].cbz",
+            Some("Circle13"),
+            vec!["Artist13"],
+        ),
+        (
+            "Doujin14",
+            "[Circle14 (Artist14)] 作品14 (39) [无修正].cbz",
+            Some("Circle14"),
+            vec!["Artist14"],
+        ),
+        (
+            "Doujin15",
+            "[C102] [Circle15 (Artist15)] 作品15 [日本語].cbz",
+            Some("Circle15"),
+            vec!["Artist15"],
+        ),
         ("Doujin16", "[Artist16] 作品16.cbz", None, vec!["Artist16"]),
-        ("Doujin17", "[Artist17A, Artist17B] 作品17.cbz", None, vec!["Artist17A", "Artist17B"]),
-        ("Doujin18", "[Circle18 (Artist18)] 作品18 [电子版].cbz", Some("Circle18"), vec!["Artist18"]),
-        ("Doujin19", "(COMITIA145) [Circle19 (Artist19)] 作品19.cbz", Some("Circle19"), vec!["Artist19"]),
-        ("Doujin20", "[Circle20 (Artist20)] 作品20 [韓国翻訳].cbz", Some("Circle20"), vec!["Artist20"]),
+        (
+            "Doujin17",
+            "[Artist17A, Artist17B] 作品17.cbz",
+            None,
+            vec!["Artist17A", "Artist17B"],
+        ),
+        (
+            "Doujin18",
+            "[Circle18 (Artist18)] 作品18 [电子版].cbz",
+            Some("Circle18"),
+            vec!["Artist18"],
+        ),
+        (
+            "Doujin19",
+            "(COMITIA145) [Circle19 (Artist19)] 作品19.cbz",
+            Some("Circle19"),
+            vec!["Artist19"],
+        ),
+        (
+            "Doujin20",
+            "[Circle20 (Artist20)] 作品20 [韓国翻訳].cbz",
+            Some("Circle20"),
+            vec!["Artist20"],
+        ),
     ];
 
     for (series_name, file_name, _, _) in &expected_parse {
@@ -170,13 +265,18 @@ async fn scan_populates_authors_and_circle_mode_on_synthetic_doujinshi_library()
     }
 
     let pools = open(&dir.path().join("db.sqlite")).await;
-    sqlx::query("INSERT INTO library(id,name,root,hash_files,hash_pages) VALUES ('lib','Test',?,0,0)")
-        .bind(root.to_str().unwrap())
-        .execute(&pools.writer)
+    sqlx::query(
+        "INSERT INTO library(id,name,root,hash_files,hash_pages) VALUES ('lib','Test',?,0,0)",
+    )
+    .bind(root.to_str().unwrap())
+    .execute(&pools.writer)
+    .await
+    .unwrap();
+
+    JobQueue::new(pools.clone())
+        .request_scan("lib", false)
         .await
         .unwrap();
-
-    JobQueue::new(pools.clone()).request_scan("lib", false).await.unwrap();
     drain(&pools).await;
 
     let mut parsed_ok = 0usize;
@@ -204,14 +304,20 @@ async fn scan_populates_authors_and_circle_mode_on_synthetic_doujinshi_library()
         if actual_authors == *exp_authors && actual_pub == exp_pub {
             parsed_ok += 1;
         } else {
-            failed_samples.push(format!("{file_name}: got authors={actual_authors:?} pub={actual_pub:?}"));
+            failed_samples.push(format!(
+                "{file_name}: got authors={actual_authors:?} pub={actual_pub:?}"
+            ));
         }
     }
     eprintln!(
         "M7b synthetic scan: {parsed_ok}/{} expected doujinshi parsed cleanly; failed={failed_samples:?}",
         expected_parse.len()
     );
-    assert_eq!(parsed_ok, expected_parse.len(), "failures: {failed_samples:?}");
+    assert_eq!(
+        parsed_ok,
+        expected_parse.len(),
+        "failures: {failed_samples:?}"
+    );
 
     let mode_pub: String = sqlx::query_scalar(
         "SELECT sm.publisher FROM series_metadata sm JOIN series s ON s.id=sm.series_id WHERE s.name='ModeSeries'",
@@ -229,7 +335,10 @@ async fn scan_populates_authors_and_circle_mode_on_synthetic_doujinshi_library()
         .fetch_one(&pools.reader)
         .await
         .unwrap();
-        assert_eq!(count, 0, "anti-example {series_name} should have no authors");
+        assert_eq!(
+            count, 0,
+            "anti-example {series_name} should have no authors"
+        );
         let pub_val: String = sqlx::query_scalar(
             "SELECT sm.publisher FROM series_metadata sm JOIN series s ON s.id=sm.series_id WHERE s.name=?",
         )
@@ -237,7 +346,10 @@ async fn scan_populates_authors_and_circle_mode_on_synthetic_doujinshi_library()
         .fetch_one(&pools.reader)
         .await
         .unwrap();
-        assert_eq!(pub_val, "", "anti-example {series_name} should have empty publisher");
+        assert_eq!(
+            pub_val, "",
+            "anti-example {series_name} should have empty publisher"
+        );
     }
 
     // Also verify switch off + ReparseFilenames job backfill
@@ -254,7 +366,10 @@ async fn scan_populates_authors_and_circle_mode_on_synthetic_doujinshi_library()
     .execute(&pools.writer)
     .await
     .unwrap();
-    JobQueue::new(pools.clone()).request_scan("lib2", false).await.unwrap();
+    JobQueue::new(pools.clone())
+        .request_scan("lib2", false)
+        .await
+        .unwrap();
     drain(&pools).await;
 
     let before_reparse: i64 = sqlx::query_scalar(
@@ -270,7 +385,12 @@ async fn scan_populates_authors_and_circle_mode_on_synthetic_doujinshi_library()
         .await
         .unwrap();
     JobQueue::new(pools.clone())
-        .enqueue(&Task::ReparseFilenames { library_id: "lib2".into() }, LOW_PRIORITY)
+        .enqueue(
+            &Task::ReparseFilenames {
+                library_id: "lib2".into(),
+            },
+            LOW_PRIORITY,
+        )
         .await
         .unwrap();
     drain(&pools).await;

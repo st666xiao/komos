@@ -716,7 +716,9 @@ async fn write_display_title(
         if zh.is_empty() || zh.chars().count() > 200 {
             return Err(bad_request("Display title must contain 1 to 200 characters").into());
         }
-        client.put_json(&path, &json!({ "zh": zh }), DETAIL_LIMIT).await?
+        client
+            .put_json(&path, &json!({ "zh": zh }), DETAIL_LIMIT)
+            .await?
     } else {
         client.delete(&path, DETAIL_LIMIT).await?
     };

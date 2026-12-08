@@ -58,7 +58,14 @@ const FLAG_WORDS: &[(&str, &[&str])] = &[
     ("digital", &["dl版", "digital", "dl", "電子版", "电子版"]),
     (
         "uncensored",
-        &["無修正", "无修正", "uncensored", "decensored", "無碼", "无码"],
+        &[
+            "無修正",
+            "无修正",
+            "uncensored",
+            "decensored",
+            "無碼",
+            "无码",
+        ],
     ),
     (
         "colorized",
@@ -424,14 +431,15 @@ pub fn parse_filename(raw: &str) -> ParsedFilename {
                 parsed.language = Some("chinese".to_owned());
             }
             s = rest;
-        } else if parsed.event.is_none()
-            && ((bracket == '(' && !creator_taken) || is_event(inner))
+        } else if parsed.event.is_none() && ((bracket == '(' && !creator_taken) || is_event(inner))
         {
             parsed.event = Some(inner.to_owned());
             s = rest;
         } else if bracket == '[' && !creator_taken {
             if is_non_creator_bracket(inner) {
-                parsed.flags.insert(format!("misc:{}", inner.to_lowercase()));
+                parsed
+                    .flags
+                    .insert(format!("misc:{}", inner.to_lowercase()));
                 s = rest;
             } else {
                 let (groups, artists) = split_creator(inner);
@@ -492,7 +500,9 @@ pub fn parse_filename(raw: &str) -> ParsedFilename {
         } else if bracket == '(' && parsed.parody.is_none() && !inner.is_empty() {
             parsed.parody = Some(inner.to_owned());
         } else {
-            parsed.flags.insert(format!("misc:{}", inner.to_lowercase()));
+            parsed
+                .flags
+                .insert(format!("misc:{}", inner.to_lowercase()));
         }
         s = s[..start_byte].trim();
     }
@@ -858,10 +868,7 @@ pub fn extract_doujin_fields(raw: &str) -> DoujinFields {
             flags_set.insert(canon);
         }
     }
-    let clean_title = parsed
-        .titles
-        .first()
-        .and_then(|t| normalize_title_key(t));
+    let clean_title = parsed.titles.first().and_then(|t| normalize_title_key(t));
 
     DoujinFields {
         event: event_info
@@ -872,7 +879,10 @@ pub fn extract_doujin_fields(raw: &str) -> DoujinFields {
         event_num: event_info.as_ref().and_then(|e| e.num),
         event_key: event_info.as_ref().map(|e| e.key.clone()),
         event_sort: event_info.as_ref().map(|e| e.sort_order),
-        parody: parsed.parody.map(|p| p.trim().to_owned()).filter(|p| !p.is_empty()),
+        parody: parsed
+            .parody
+            .map(|p| p.trim().to_owned())
+            .filter(|p| !p.is_empty()),
         language: parsed.language,
         translators,
         flags: flags_set.into_iter().collect(),

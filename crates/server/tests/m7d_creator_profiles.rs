@@ -152,7 +152,13 @@ async fn api_raw(
     let resp = app.clone().oneshot(req.body(body).unwrap()).await.unwrap();
     let status = resp.status();
     let headers = resp.headers().clone();
-    let bytes = resp.into_body().collect().await.unwrap().to_bytes().to_vec();
+    let bytes = resp
+        .into_body()
+        .collect()
+        .await
+        .unwrap()
+        .to_bytes()
+        .to_vec();
     (status, bytes, headers)
 }
 
@@ -177,10 +183,7 @@ async fn api(
     (status, json)
 }
 
-async fn setup_server(
-    dir: &Path,
-    mut customize: impl FnMut(&mut AppConfig),
-) -> (AppState, Router) {
+async fn setup_server(dir: &Path, mut customize: impl FnMut(&mut AppConfig)) -> (AppState, Router) {
     let mut config: AppConfig = serde_json::from_value(json!({
         "database": {"path": dir.join("app.sqlite")},
     }))
@@ -322,18 +325,17 @@ async fn start_mock_external() -> (MockExternalState, tokio::task::JoinHandle<()
             "/eh/avatar.png" => {
                 ([(header::CONTENT_TYPE, "image/png")], make_png(700, 500)).into_response()
             }
-            "/pixiv.me/kuroi_slug" => {
-                (
-                    StatusCode::FOUND,
-                    [(header::LOCATION, format!("{}/users/2002", st.base_url))],
-                )
-                    .into_response()
-            }
+            "/pixiv.me/kuroi_slug" => (
+                StatusCode::FOUND,
+                [(header::LOCATION, format!("{}/users/2002", st.base_url))],
+            )
+                .into_response(),
             "/ajax/user/1001" => {
                 st.pixiv_call_times.lock().unwrap().push(Instant::now());
                 let mode = st.pixiv_mode.load(Ordering::Relaxed);
                 if mode == 1 {
-                    return (StatusCode::TOO_MANY_REQUESTS, Json(json!({"error": true}))).into_response();
+                    return (StatusCode::TOO_MANY_REQUESTS, Json(json!({"error": true})))
+                        .into_response();
                 }
                 Json(json!({
                     "error": false,
@@ -614,16 +616,8 @@ async fn m7d_profiles_directory_api_priority_ehtag_pixiv_candidates_and_permissi
             "/api/rr/v1/creator-profiles/author/NoTagAuthor",
             None,
         ),
-        (
-            Method::POST,
-            "/api/rr/v1/creator-profiles/reload",
-            None,
-        ),
-        (
-            Method::POST,
-            "/api/rr/v1/creator-profiles/ehtag/sync",
-            None,
-        ),
+        (Method::POST, "/api/rr/v1/creator-profiles/reload", None),
+        (Method::POST, "/api/rr/v1/creator-profiles/ehtag/sync", None),
         (
             Method::GET,
             "/api/rr/v1/creator-profiles/ehtag/status",
@@ -813,7 +807,14 @@ async fn m7d_profiles_directory_api_priority_ehtag_pixiv_candidates_and_permissi
     assert!(compat_authors[0].get("profile").is_none());
 
     // 5. Seed ext_book_tag on Summer Sea for artist="mizuno mizuno" and group="mizunodou", then sync EhTag via proxy.
-    let (status, books_resp) = api(&app, Method::GET, "/api/v1/books?unpaged=true", ADMIN_KEY, None).await;
+    let (status, books_resp) = api(
+        &app,
+        Method::GET,
+        "/api/v1/books?unpaged=true",
+        ADMIN_KEY,
+        None,
+    )
+    .await;
     assert_eq!(status, StatusCode::OK);
     let s1_id = books_resp["content"]
         .as_array()
@@ -1192,10 +1193,16 @@ async fn m7e_pbs_twimg_avatar_allowed_x_blocked_and_404_fallback() {
                 let mut buf = Vec::new();
                 let mut tmp = [0_u8; 4096];
                 loop {
-                    let Ok(n) = client.read(&mut tmp).await else { return };
-                    if n == 0 { return; }
+                    let Ok(n) = client.read(&mut tmp).await else {
+                        return;
+                    };
+                    if n == 0 {
+                        return;
+                    }
                     buf.extend_from_slice(&tmp[..n]);
-                    if buf.windows(4).any(|w| w == b"\r\n\r\n") { break; }
+                    if buf.windows(4).any(|w| w == b"\r\n\r\n") {
+                        break;
+                    }
                 }
                 let header_end = buf.windows(4).position(|w| w == b"\r\n\r\n").unwrap() + 4;
                 let head = String::from_utf8_lossy(&buf[..header_end]);
@@ -1211,7 +1218,11 @@ async fn m7e_pbs_twimg_avatar_allowed_x_blocked_and_404_fallback() {
                 }
                 if let Ok(parsed) = url::Url::parse(full_uri) {
                     let host = parsed.host_str().unwrap_or_default().to_ascii_lowercase();
-                    if host == "x.com" || host == "twitter.com" || host == "t.co" || host == "abs.twimg.com" {
+                    if host == "x.com"
+                        || host == "twitter.com"
+                        || host == "t.co"
+                        || host == "abs.twimg.com"
+                    {
                         blocked.fetch_add(1, Ordering::Relaxed);
                         let _ = client.write_all(b"HTTP/1.1 403 Forbidden\r\n\r\n").await;
                         return;
@@ -1232,7 +1243,9 @@ async fn m7e_pbs_twimg_avatar_allowed_x_blocked_and_404_fallback() {
                         };
                         let mut rebuilt = format!("{method} {pq} HTTP/1.1\r\n");
                         for line in lines {
-                            if line.is_empty() || line.to_ascii_lowercase().starts_with("proxy-connection:") {
+                            if line.is_empty()
+                                || line.to_ascii_lowercase().starts_with("proxy-connection:")
+                            {
                                 continue;
                             }
                             rebuilt.push_str(line);
@@ -1268,7 +1281,14 @@ async fn m7e_pbs_twimg_avatar_allowed_x_blocked_and_404_fallback() {
     assert_eq!(status, StatusCode::OK);
     drain_jobs(&state).await;
 
-    let (status, books_resp) = api(&app, Method::GET, "/api/v1/books?unpaged=true", ADMIN_KEY, None).await;
+    let (status, books_resp) = api(
+        &app,
+        Method::GET,
+        "/api/v1/books?unpaged=true",
+        ADMIN_KEY,
+        None,
+    )
+    .await;
     assert_eq!(status, StatusCode::OK);
     for (needle, tag) in [
         ("Book1", "alpha"),
@@ -1285,39 +1305,91 @@ async fn m7e_pbs_twimg_avatar_allowed_x_blocked_and_404_fallback() {
             .as_str()
             .unwrap()
             .to_owned();
-        sqlx::query("INSERT INTO ext_book_tag(book_id, namespace, value, ord) VALUES (?, 'artist', ?, 0)")
-            .bind(&book_id)
-            .bind(tag)
-            .execute(&state.pools.writer)
-            .await
-            .unwrap();
+        sqlx::query(
+            "INSERT INTO ext_book_tag(book_id, namespace, value, ord) VALUES (?, 'artist', ?, 0)",
+        )
+        .bind(&book_id)
+        .bind(tag)
+        .execute(&state.pools.writer)
+        .await
+        .unwrap();
     }
 
-    let (status, _) = api(&app, Method::POST, "/api/rr/v1/creator-profiles/ehtag/sync", ADMIN_KEY, None).await;
+    let (status, _) = api(
+        &app,
+        Method::POST,
+        "/api/rr/v1/creator-profiles/ehtag/sync",
+        ADMIN_KEY,
+        None,
+    )
+    .await;
     assert_eq!(status, StatusCode::OK);
 
-    let (_, alpha) = api(&app, Method::GET, "/api/rr/v1/creator-profiles/author/AlphaAuthor", ADMIN_KEY, None).await;
-    assert!(alpha["avatarUrl"].as_str().is_some(), "expected profile_images/ from pbs.twimg.com to succeed");
+    let (_, alpha) = api(
+        &app,
+        Method::GET,
+        "/api/rr/v1/creator-profiles/author/AlphaAuthor",
+        ADMIN_KEY,
+        None,
+    )
+    .await;
+    assert!(
+        alpha["avatarUrl"].as_str().is_some(),
+        "expected profile_images/ from pbs.twimg.com to succeed"
+    );
     assert_eq!(alpha["avatarSource"], json!("ehtag"));
 
-    let (_, beta) = api(&app, Method::GET, "/api/rr/v1/creator-profiles/author/BetaAuthor", ADMIN_KEY, None).await;
-    assert!(beta["avatarUrl"].as_str().is_some(), "expected 404 on profile_images/ to fall back to media/");
+    let (_, beta) = api(
+        &app,
+        Method::GET,
+        "/api/rr/v1/creator-profiles/author/BetaAuthor",
+        ADMIN_KEY,
+        None,
+    )
+    .await;
+    assert!(
+        beta["avatarUrl"].as_str().is_some(),
+        "expected 404 on profile_images/ to fall back to media/"
+    );
     assert_eq!(beta["avatarSource"], json!("ehtag"));
 
-    let (_, gamma) = api(&app, Method::GET, "/api/rr/v1/creator-profiles/author/GammaAuthor", ADMIN_KEY, None).await;
+    let (_, gamma) = api(
+        &app,
+        Method::GET,
+        "/api/rr/v1/creator-profiles/author/GammaAuthor",
+        ADMIN_KEY,
+        None,
+    )
+    .await;
     assert_eq!(gamma["avatarUrl"], Value::Null);
     assert_eq!(gamma["bio"], json!("Gamma bio"));
     assert_eq!(gamma["links"].as_array().unwrap().len(), 1);
 
-    let (_, blocked) = api(&app, Method::GET, "/api/rr/v1/creator-profiles/author/BlockedAuthor", ADMIN_KEY, None).await;
+    let (_, blocked) = api(
+        &app,
+        Method::GET,
+        "/api/rr/v1/creator-profiles/author/BlockedAuthor",
+        ADMIN_KEY,
+        None,
+    )
+    .await;
     assert_eq!(blocked["avatarUrl"], Value::Null);
     assert_eq!(blocked["bio"], json!("Blocked bio"));
 
     let paths = requested_paths.lock().unwrap().clone();
     assert!(paths.iter().any(|p| p == "/profile_images/alpha_pf.png"));
-    assert!(!paths.iter().any(|p| p == "/media/alpha_m.png"), "should not fetch media/ when profile_images/ succeeded");
-    let beta_pf_pos = paths.iter().position(|p| p == "/profile_images/beta_missing.png").unwrap();
-    let beta_m_pos = paths.iter().position(|p| p == "/media/beta_ok.png").unwrap();
+    assert!(
+        !paths.iter().any(|p| p == "/media/alpha_m.png"),
+        "should not fetch media/ when profile_images/ succeeded"
+    );
+    let beta_pf_pos = paths
+        .iter()
+        .position(|p| p == "/profile_images/beta_missing.png")
+        .unwrap();
+    let beta_m_pos = paths
+        .iter()
+        .position(|p| p == "/media/beta_ok.png")
+        .unwrap();
     assert!(beta_pf_pos < beta_m_pos);
 
     assert!(pbs_proxy_hits.load(Ordering::Relaxed) >= 5);

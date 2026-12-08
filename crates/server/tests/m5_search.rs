@@ -143,7 +143,12 @@ async fn legacy_book_language_search_matches_language_tags() {
         "tag:\"language:Japanese\"",
     ] {
         assert_eq!(
-            hits(&app, "reader", &[("syntax", query), ("includeHidden", "true")]).await,
+            hits(
+                &app,
+                "reader",
+                &[("syntax", query), ("includeHidden", "true")]
+            )
+            .await,
             ["a"],
             "{query}"
         );

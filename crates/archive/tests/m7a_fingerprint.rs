@@ -130,8 +130,7 @@ fn corrupt_and_sfx_zips_fall_back_to_sampling() {
     let valid = build_zip(&[("01.png", &vec![0x11_u8; 128 * 1024])], false, "");
 
     let truncated = &valid[..valid.len() - 10];
-    let fp_truncated =
-        fingerprint_reader(Cursor::new(truncated), truncated.len() as u64).unwrap();
+    let fp_truncated = fingerprint_reader(Cursor::new(truncated), truncated.len() as u64).unwrap();
     assert_eq!(fp_truncated.kind, FingerprintKind::Sampled);
 
     let mut bad_eocd = valid.clone();

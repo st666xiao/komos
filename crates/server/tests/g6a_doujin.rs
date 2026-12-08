@@ -97,7 +97,11 @@ async fn api(
     } else {
         Body::empty()
     };
-    let resp = app.clone().oneshot(req.body(payload).unwrap()).await.unwrap();
+    let resp = app
+        .clone()
+        .oneshot(req.body(payload).unwrap())
+        .await
+        .unwrap();
     let status = resp.status();
     let bytes = resp.into_body().collect().await.unwrap().to_bytes();
     let json = if bytes.is_empty() {
@@ -361,7 +365,8 @@ async fn doujin_persistence_ehtag_library_kind_and_empty_library() {
         None,
     );
     write_cbz(
-        &doujin_root.join("S2/(COMITIA145) [青空ラボ (白石ユウ)] 星穹の記憶 (崩坏：星穹铁道) [AI生成].cbz"),
+        &doujin_root
+            .join("S2/(COMITIA145) [青空ラボ (白石ユウ)] 星穹の記憶 (崩坏：星穹铁道) [AI生成].cbz"),
         24,
         None,
     );
@@ -452,12 +457,18 @@ async fn doujin_persistence_ehtag_library_kind_and_empty_library() {
     .fetch_one(&state.pools.reader)
     .await
     .unwrap();
-    let (ev, ev_key, parody, lang): (Option<String>, Option<String>, Option<String>, Option<String>) =
-        sqlx::query_as("SELECT event, event_key, parody, language FROM rr_book_doujin WHERE book_id = ?")
-            .bind(&c104_id)
-            .fetch_one(&state.pools.reader)
-            .await
-            .unwrap();
+    let (ev, ev_key, parody, lang): (
+        Option<String>,
+        Option<String>,
+        Option<String>,
+        Option<String>,
+    ) = sqlx::query_as(
+        "SELECT event, event_key, parody, language FROM rr_book_doujin WHERE book_id = ?",
+    )
+    .bind(&c104_id)
+    .fetch_one(&state.pools.reader)
+    .await
+    .unwrap();
     assert_eq!(ev.as_deref(), Some("C104"));
     assert_eq!(ev_key.as_deref(), Some("comiket:000104"));
     assert_eq!(parody.as_deref(), Some("原神"));
@@ -472,20 +483,20 @@ async fn doujin_persistence_ehtag_library_kind_and_empty_library() {
     .unwrap();
     assert_eq!(translators, vec!["某某汉化组".to_string()]);
 
-    let flags: Vec<String> = sqlx::query_scalar(
-        "SELECT flag FROM rr_book_doujin_flag WHERE book_id = ? ORDER BY flag",
-    )
-    .bind(&c104_id)
-    .fetch_all(&state.pools.reader)
-    .await
-    .unwrap();
+    let flags: Vec<String> =
+        sqlx::query_scalar("SELECT flag FROM rr_book_doujin_flag WHERE book_id = ? ORDER BY flag")
+            .bind(&c104_id)
+            .fetch_all(&state.pools.reader)
+            .await
+            .unwrap();
     assert_eq!(flags, vec!["colorized", "digital", "uncensored"]);
 
     // 4. Verify parse_filename_metadata=0 skips rr_book_doujin, and ReparseFilenames backfills it
     // even when authors_lock=1 or book_author already exists!
     let reparse_root = dir.path().join("reparse_lib");
     write_cbz(
-        &reparse_root.join("R1/(C103) [CircleX (ArtistX)] Backfill Work (原神) [汉化组B] [DL版].cbz"),
+        &reparse_root
+            .join("R1/(C103) [CircleX (ArtistX)] Backfill Work (原神) [汉化组B] [DL版].cbz"),
         8,
         None,
     );
@@ -505,12 +516,11 @@ async fn doujin_persistence_ehtag_library_kind_and_empty_library() {
         .unwrap();
     drain_jobs(&state).await;
 
-    let reparse_book_id: String =
-        sqlx::query_scalar("SELECT id FROM book WHERE library_id = ?")
-            .bind(&reparse_id)
-            .fetch_one(&state.pools.reader)
-            .await
-            .unwrap();
+    let reparse_book_id: String = sqlx::query_scalar("SELECT id FROM book WHERE library_id = ?")
+        .bind(&reparse_id)
+        .fetch_one(&state.pools.reader)
+        .await
+        .unwrap();
     let count_before: i64 =
         sqlx::query_scalar("SELECT COUNT(*) FROM rr_book_doujin WHERE book_id = ?")
             .bind(&reparse_book_id)
@@ -525,11 +535,13 @@ async fn doujin_persistence_ehtag_library_kind_and_empty_library() {
         .execute(&state.pools.writer)
         .await
         .unwrap();
-    sqlx::query("INSERT INTO book_author(book_id, name, role, ord) VALUES (?, 'LockedAuthor', 'writer', 0)")
-        .bind(&reparse_book_id)
-        .execute(&state.pools.writer)
-        .await
-        .unwrap();
+    sqlx::query(
+        "INSERT INTO book_author(book_id, name, role, ord) VALUES (?, 'LockedAuthor', 'writer', 0)",
+    )
+    .bind(&reparse_book_id)
+    .execute(&state.pools.writer)
+    .await
+    .unwrap();
 
     api(
         &app,
@@ -559,13 +571,12 @@ async fn doujin_persistence_ehtag_library_kind_and_empty_library() {
     assert_eq!(count_after, 1);
 
     // 5. All E-Hentai namespaces persisted into rr_book_tag; unmatched books have 0 rows.
-    let c105_id: String = sqlx::query_scalar(
-        "SELECT id FROM book WHERE library_id = ? AND name LIKE '%冬コミ新作%'",
-    )
-    .bind(&dj_id)
-    .fetch_one(&state.pools.reader)
-    .await
-    .unwrap();
+    let c105_id: String =
+        sqlx::query_scalar("SELECT id FROM book WHERE library_id = ? AND name LIKE '%冬コミ新作%'")
+            .bind(&dj_id)
+            .fetch_one(&state.pools.reader)
+            .await
+            .unwrap();
     mock_ext.books.lock().unwrap().insert(
         c104_id.clone(),
         json!({
@@ -665,7 +676,10 @@ async fn doujin_persistence_ehtag_library_kind_and_empty_library() {
         .iter()
         .find(|g| g["namespace"] == "character")
         .unwrap();
-    assert_eq!(char_group_before["tags"][0]["nameZh"], json!("raiden shogun"));
+    assert_eq!(
+        char_group_before["tags"][0]["nameZh"],
+        json!("raiden shogun")
+    );
 
     // Sync EhTag -> Chinese names populated for all namespaces; rr_ehtag_entry unchanged for artist/group.
     let (status, sync_res) = api(
@@ -808,7 +822,8 @@ async fn doujin_query_facets_browse_detail_blocked_and_permissions() {
 
     // Library B book (not accessible by user_a!)
     write_cbz(
-        &lib_b_root.join("SB/(C105) [SecretCircle (SecretAuthor)] 秘密の同人 (崩坏：星穹铁道) [中文].cbz"),
+        &lib_b_root
+            .join("SB/(C105) [SecretCircle (SecretAuthor)] 秘密の同人 (崩坏：星穹铁道) [中文].cbz"),
         30,
         None,
     );
@@ -855,13 +870,12 @@ async fn doujin_query_facets_browse_detail_blocked_and_permissions() {
     .fetch_one(&state.pools.reader)
     .await
     .unwrap();
-    let b3_id: String = sqlx::query_scalar(
-        "SELECT id FROM book WHERE library_id = ? AND name LIKE '%胡桃の夜%'",
-    )
-    .bind(&lib_a_id)
-    .fetch_one(&state.pools.reader)
-    .await
-    .unwrap();
+    let b3_id: String =
+        sqlx::query_scalar("SELECT id FROM book WHERE library_id = ? AND name LIKE '%胡桃の夜%'")
+            .bind(&lib_a_id)
+            .fetch_one(&state.pools.reader)
+            .await
+            .unwrap();
     let b4_id: String = sqlx::query_scalar(
         "SELECT id FROM book WHERE library_id = ? AND name LIKE '%AI本サンプル%'",
     )
@@ -876,12 +890,11 @@ async fn doujin_query_facets_browse_detail_blocked_and_permissions() {
     .fetch_one(&state.pools.reader)
     .await
     .unwrap();
-    let b_secret_id: String =
-        sqlx::query_scalar("SELECT id FROM book WHERE library_id = ?")
-            .bind(&lib_b_id)
-            .fetch_one(&state.pools.reader)
-            .await
-            .unwrap();
+    let b_secret_id: String = sqlx::query_scalar("SELECT id FROM book WHERE library_id = ?")
+        .bind(&lib_b_id)
+        .fetch_one(&state.pools.reader)
+        .await
+        .unwrap();
 
     // Seed E-Hentai metadata for books & sync EhTag
     {
@@ -1010,7 +1023,10 @@ async fn doujin_query_facets_browse_detail_blocked_and_permissions() {
     .await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(pq_en["filters"]["parody"], json!(["genshin impact"]));
-    assert_eq!(pq_en["filters"]["excludeTag"], json!(["other:ai generated"]));
+    assert_eq!(
+        pq_en["filters"]["excludeTag"],
+        json!(["other:ai generated"])
+    );
 
     // 2. Books list: filters (parody, character, group, artist, event range, language, translator,
     //    tag include/exclude with all/any, flags, pages, readStatus) & sorts & groupBy=circle
@@ -1134,7 +1150,14 @@ async fn doujin_query_facets_browse_detail_blocked_and_permissions() {
     assert_eq!(raiden["count"], json!(1));
 
     // 4. Parodies / Events / Translators list & detail
-    let (status, parodies) = api(&app, Method::GET, "/api/rr/v1/doujin/parodies", USER_A_KEY, None).await;
+    let (status, parodies) = api(
+        &app,
+        Method::GET,
+        "/api/rr/v1/doujin/parodies",
+        USER_A_KEY,
+        None,
+    )
+    .await;
     assert_eq!(status, StatusCode::OK);
     let genshin_item = parodies["content"]
         .as_array()
@@ -1157,9 +1180,21 @@ async fn doujin_query_facets_browse_detail_blocked_and_permissions() {
     assert_eq!(status, StatusCode::OK);
     assert_eq!(parody_detail["bookCount"], json!(3));
     assert!(!parody_detail["sections"].as_array().unwrap().is_empty());
-    assert!(!parody_detail["topCharacters"].as_array().unwrap().is_empty());
+    assert!(
+        !parody_detail["topCharacters"]
+            .as_array()
+            .unwrap()
+            .is_empty()
+    );
 
-    let (status, events) = api(&app, Method::GET, "/api/rr/v1/doujin/events", USER_A_KEY, None).await;
+    let (status, events) = api(
+        &app,
+        Method::GET,
+        "/api/rr/v1/doujin/events",
+        USER_A_KEY,
+        None,
+    )
+    .await;
     assert_eq!(status, StatusCode::OK);
     assert!(!events["content"].as_array().unwrap().is_empty());
 
@@ -1174,14 +1209,22 @@ async fn doujin_query_facets_browse_detail_blocked_and_permissions() {
     assert_eq!(status, StatusCode::OK);
     assert_eq!(event_detail["bookCount"], json!(1));
 
-    let (status, translators) =
-        api(&app, Method::GET, "/api/rr/v1/doujin/translators", USER_A_KEY, None).await;
+    let (status, translators) = api(
+        &app,
+        Method::GET,
+        "/api/rr/v1/doujin/translators",
+        USER_A_KEY,
+        None,
+    )
+    .await;
     assert_eq!(status, StatusCode::OK);
-    assert!(translators["content"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|t| t["name"] == "某某汉化组"));
+    assert!(
+        translators["content"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|t| t["name"] == "某某汉化组")
+    );
 
     let (status, tr_detail) = api(
         &app,
@@ -1206,15 +1249,19 @@ async fn doujin_query_facets_browse_detail_blocked_and_permissions() {
     assert_eq!(status, StatusCode::OK);
     assert_eq!(b1_detail["kind"], json!("doujinshi"));
     assert_eq!(b1_detail["isTankoubon"], json!(false));
-    assert!(b1_detail["otherLanguages"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|o| o["id"] == b2_id));
-    assert!(!b1_detail["related"]["sameParody"]["books"]
-        .as_array()
-        .unwrap()
-        .is_empty());
+    assert!(
+        b1_detail["otherLanguages"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|o| o["id"] == b2_id)
+    );
+    assert!(
+        !b1_detail["related"]["sameParody"]["books"]
+            .as_array()
+            .unwrap()
+            .is_empty()
+    );
 
     let (status, b5_detail) = api(
         &app,
@@ -1256,8 +1303,14 @@ async fn doujin_query_facets_browse_detail_blocked_and_permissions() {
         json!([{"namespace": "other", "value": "ai generated"}])
     );
 
-    let (status, books_blocked) =
-        api(&app, Method::GET, "/api/rr/v1/doujin/books", USER_A_KEY, None).await;
+    let (status, books_blocked) = api(
+        &app,
+        Method::GET,
+        "/api/rr/v1/doujin/books",
+        USER_A_KEY,
+        None,
+    )
+    .await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(books_blocked["totalElements"], json!(4)); // b4 blocked!
     assert_eq!(books_blocked["blockedCount"], json!(1));
@@ -1307,11 +1360,13 @@ async fn doujin_query_facets_browse_detail_blocked_and_permissions() {
     assert_eq!(user_b_books["blockedCount"], json!(0));
 
     // 7. Permissions: user_a must NOT see LibB in books, parodies, or single book detail (404).
-    assert!(!books_unblocked["content"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|b| b["id"] == b_secret_id));
+    assert!(
+        !books_unblocked["content"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|b| b["id"] == b_secret_id)
+    );
     let (status, _) = api(
         &app,
         Method::GET,
@@ -1321,9 +1376,11 @@ async fn doujin_query_facets_browse_detail_blocked_and_permissions() {
     )
     .await;
     assert_eq!(status, StatusCode::FORBIDDEN);
-    assert!(!parodies["content"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|p| p["name"] == "崩坏：星穹铁道"));
+    assert!(
+        !parodies["content"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|p| p["name"] == "崩坏：星穹铁道")
+    );
 }

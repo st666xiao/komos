@@ -24,7 +24,10 @@ fn moment(value: &str) -> Result<String, ApiError> {
 }
 
 /// `columns` over the caller's finishes, with the same visibility as the book list.
-fn finishes<'a>(user: &'a AuthUser, columns: impl FnOnce(&mut QueryBuilder<'a, Sqlite>)) -> QueryBuilder<'a, Sqlite> {
+fn finishes<'a>(
+    user: &'a AuthUser,
+    columns: impl FnOnce(&mut QueryBuilder<'a, Sqlite>),
+) -> QueryBuilder<'a, Sqlite> {
     let mut q = catalog::discovery_scope(user);
     q.push(" SELECT ");
     columns(&mut q);

@@ -23,19 +23,31 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 
 pub(crate) fn routes(state: AppState) -> Router<AppState> {
     Router::new()
-        .route("/api/rr/v1/doujin/parse-query", get(query_parser::parse_query))
+        .route(
+            "/api/rr/v1/doujin/parse-query",
+            get(query_parser::parse_query),
+        )
         .route("/api/rr/v1/doujin/books", get(books::list_books))
         .route("/api/rr/v1/doujin/facets", get(books::list_facets))
         .route("/api/rr/v1/doujin/parodies", get(browse::list_parodies))
-        .route("/api/rr/v1/doujin/parodies/{name}", get(browse::detail_parody))
+        .route(
+            "/api/rr/v1/doujin/parodies/{name}",
+            get(browse::detail_parody),
+        )
         .route("/api/rr/v1/doujin/events", get(browse::list_events))
         .route("/api/rr/v1/doujin/events/{name}", get(browse::detail_event))
-        .route("/api/rr/v1/doujin/translators", get(browse::list_translators))
+        .route(
+            "/api/rr/v1/doujin/translators",
+            get(browse::list_translators),
+        )
         .route(
             "/api/rr/v1/doujin/translators/{name}",
             get(browse::detail_translator),
         )
-        .route("/api/rr/v1/books/{id}/doujin", get(book_detail::get_book_doujin))
+        .route(
+            "/api/rr/v1/books/{id}/doujin",
+            get(book_detail::get_book_doujin),
+        )
         .route_layer(middleware::from_fn_with_state(state, authenticate))
 }
 
@@ -166,7 +178,9 @@ pub(crate) fn normalize_flag_input(raw: &str) -> Option<&'static str> {
         "digital" | "dl" | "dl版" | "电子版" | "電子版" => Some("digital"),
         "ai" | "aigenerated" | "ai生成" => Some("ai"),
         "tankoubon" | "单行本" | "単行本" => Some("tankoubon"),
-        "anthology" | "合志" | "合集" | "合同誌" | "总集篇" | "総集編" => Some("anthology"),
+        "anthology" | "合志" | "合集" | "合同誌" | "总集篇" | "総集編" => {
+            Some("anthology")
+        }
         "cg" | "cg集" | "artistcg" => Some("cg"),
         "ongoing" | "连载中" | "連載中" => Some("ongoing"),
         _ => None,
@@ -215,14 +229,13 @@ pub(crate) async fn resolve_tag_value(
     }
 
     // 1. Direct tag match in rr_ehtag_tag_name
-    let direct_zh: Option<String> = sqlx::query_scalar(
-        "SELECT name_zh FROM rr_ehtag_tag_name WHERE namespace = ? AND tag = ?",
-    )
-    .bind(&ns)
-    .bind(&lowered)
-    .fetch_optional(reader)
-    .await
-    .map_err(db_error)?;
+    let direct_zh: Option<String> =
+        sqlx::query_scalar("SELECT name_zh FROM rr_ehtag_tag_name WHERE namespace = ? AND tag = ?")
+            .bind(&ns)
+            .bind(&lowered)
+            .fetch_optional(reader)
+            .await
+            .map_err(db_error)?;
     if let Some(zh) = direct_zh {
         variants.insert(zh.trim().to_lowercase());
         return Ok((lowered, variants.into_iter().collect()));
@@ -383,16 +396,12 @@ pub(crate) async fn resolve_blocked_tags(
     Ok((raw, resolved))
 }
 
-pub(crate) fn is_tag_blocked(
-    blocked: &[ResolvedBlockedTag],
-    namespace: &str,
-    value: &str,
-) -> bool {
+pub(crate) fn is_tag_blocked(blocked: &[ResolvedBlockedTag], namespace: &str, value: &str) -> bool {
     let ns = namespace.trim().to_ascii_lowercase();
     let val = value.trim().to_lowercase();
-    blocked.iter().any(|b| {
-        b.namespace == ns && (b.canonical == val || b.variants.iter().any(|v| v == &val))
-    })
+    blocked
+        .iter()
+        .any(|b| b.namespace == ns && (b.canonical == val || b.variants.iter().any(|v| v == &val)))
 }
 
 pub(crate) fn push_book_matches_any_blocked(
@@ -717,10 +726,7 @@ pub(crate) async fn hydrate_book_cards(
 
     let mut book_authors: HashMap<String, Vec<String>> = HashMap::new();
     for (bid, name) in author_rows {
-        let canon = author_alias_map
-            .get(&name)
-            .cloned()
-            .unwrap_or(name);
+        let canon = author_alias_map.get(&name).cloned().unwrap_or(name);
         let list = book_authors.entry(bid).or_default();
         if !list.contains(&canon) {
             list.push(canon);
@@ -891,7 +897,11 @@ pub(crate) async fn hydrate_book_cards(
             }
         }
         if parodies.is_empty()
-            && let Some(p) = row.parody.as_deref().map(str::trim).filter(|s| !s.is_empty())
+            && let Some(p) = row
+                .parody
+                .as_deref()
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
         {
             let name_zh = display_tag_zh(&zh_map, "parody", p);
             parodies.push(DoujinLabeledValue {

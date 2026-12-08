@@ -271,17 +271,21 @@ pub async fn reparse_series_filenames(
             };
             apply_book(tx, &book_id, &patch).await?;
             series_dirty = true;
-            events.push(Event::book(Change::Changed, &book_id, series_id, library_id));
+            events.push(Event::book(
+                Change::Changed,
+                &book_id,
+                series_id,
+                library_id,
+            ));
         }
     }
 
     ensure_series(tx, series_id).await?;
-    let (publisher, publisher_lock): (String, bool) = sqlx::query_as(
-        "SELECT publisher, publisher_lock FROM series_metadata WHERE series_id = ?",
-    )
-    .bind(series_id)
-    .fetch_one(&mut *tx)
-    .await?;
+    let (publisher, publisher_lock): (String, bool) =
+        sqlx::query_as("SELECT publisher, publisher_lock FROM series_metadata WHERE series_id = ?")
+            .bind(series_id)
+            .fetch_one(&mut *tx)
+            .await?;
     if !publisher_lock
         && publisher.trim().is_empty()
         && let Some(circle) = resolve_fallback_series_publisher(tx, series_id, true).await?
@@ -582,12 +586,11 @@ pub async fn refresh_series(
     {
         apply_series(tx, series_id, mylar.fields()).await?;
     }
-    let (publisher, publisher_lock): (String, bool) = sqlx::query_as(
-        "SELECT publisher, publisher_lock FROM series_metadata WHERE series_id = ?",
-    )
-    .bind(series_id)
-    .fetch_one(&mut *tx)
-    .await?;
+    let (publisher, publisher_lock): (String, bool) =
+        sqlx::query_as("SELECT publisher, publisher_lock FROM series_metadata WHERE series_id = ?")
+            .bind(series_id)
+            .fetch_one(&mut *tx)
+            .await?;
     if !publisher_lock
         && publisher.trim().is_empty()
         && let Some(circle) =

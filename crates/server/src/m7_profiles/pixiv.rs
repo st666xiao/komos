@@ -39,13 +39,11 @@ pub(crate) fn parse_pixiv_url(raw: &str) -> Option<PixivTarget> {
         }
     }
     if host == "pixiv.net" || host.ends_with(".pixiv.net") || parsed.path().contains("/users/") {
-        let segments: Vec<&str> = parsed
-            .path()
-            .split('/')
-            .filter(|s| !s.is_empty())
-            .collect();
+        let segments: Vec<&str> = parsed.path().split('/').filter(|s| !s.is_empty()).collect();
         for pair in segments.windows(2) {
-            if pair[0] == "users" && pair[1].bytes().all(|b| b.is_ascii_digit()) && !pair[1].is_empty()
+            if pair[0] == "users"
+                && pair[1].bytes().all(|b| b.is_ascii_digit())
+                && !pair[1].is_empty()
             {
                 return Some(PixivTarget::UserId(pair[1].to_owned()));
             }
@@ -62,7 +60,11 @@ pub(crate) fn parse_pixiv_url(raw: &str) -> Option<PixivTarget> {
 }
 
 async fn resolve_pixiv_me(state: &AppState, slug: &str) -> anyhow::Result<String> {
-    let base = state.config.creator_profiles.pixiv_base_url.trim_end_matches('/');
+    let base = state
+        .config
+        .creator_profiles
+        .pixiv_base_url
+        .trim_end_matches('/');
     let url = if base.eq_ignore_ascii_case("https://www.pixiv.net") {
         format!("https://pixiv.me/{slug}")
     } else {
@@ -78,7 +80,10 @@ async fn resolve_pixiv_me(state: &AppState, slug: &str) -> anyhow::Result<String
         .await?;
 
     if resp.status().is_redirection()
-        && let Some(loc) = resp.headers().get(header::LOCATION).and_then(|v| v.to_str().ok())
+        && let Some(loc) = resp
+            .headers()
+            .get(header::LOCATION)
+            .and_then(|v| v.to_str().ok())
     {
         if let Some(PixivTarget::UserId(id)) = parse_pixiv_url(loc) {
             return Ok(id);
