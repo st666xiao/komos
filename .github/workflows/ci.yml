@@ -29,7 +29,7 @@ jobs:
         run: |
           apt-get update
           apt-get install -y --no-install-recommends \
-            ca-certificates curl libvips-dev libarchive-dev python3
+            ca-certificates curl libvips-dev libarchive-dev python3 time
       - name: Install PDFium
         # 固定版本和校验值与 Dockerfile 的 linux/amd64 下载一致。
         run: |
@@ -53,6 +53,7 @@ jobs:
         #   analyze_book_art_handles_color_gray_white_ad_corrupt_resume_and_rescan
         #   background_upload_reencoding_and_user_deletion_cleanup
         #   reencode_theme_webp_handles_png_jpeg_anim_webp_metadata_and_limits（8.14 上 EXIF 没去掉）
+        #   lifecycle_check_install_version_conflict_site_theme_and_delete（同上）
         # - 计时 / 性能断言，在 2 核的 GitHub 机器上不稳定：
         #   home_art_5719_books_280k_pages_under_150ms
         #   slow_source_times_out_with_504_drops_fetch_and_keeps_cache_clean
@@ -65,6 +66,7 @@ jobs:
           --skip analyze_book_art_handles_color_gray_white_ad_corrupt_resume_and_rescan
           --skip background_upload_reencoding_and_user_deletion_cleanup
           --skip reencode_theme_webp_handles_png_jpeg_anim_webp_metadata_and_limits
+          --skip lifecycle_check_install_version_conflict_site_theme_and_delete
           --skip home_art_5719_books_280k_pages_under_150ms
           --skip slow_source_times_out_with_504_drops_fetch_and_keeps_cache_clean
           --skip swap_candidates_stream_emits_incrementally_and_matches_json
