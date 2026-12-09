@@ -176,4 +176,4 @@ cargo build --release -p komga-server
 
 ## 许可证
 
-MIT，见 [LICENSE](LICENSE)。上游 Komga 与 hadc188/reader 均使用 MIT 许可证。第三方声明见 [NOTICE](NOTICE) 和 [上游 Komga 许可证](https://github.com/gotson/komga/blob/master/LICENSE)。
+MIT，见 [LICENSE](LICENSE)。上游 Komga 与 hadc188/reader 均使用 MIT 许可证。第三方声明见 [NOTICE](NOTICE) 和 [上游 Komga 许可证](https://github.com/gotson/komga/blob/master/LICENSE)；Docker 镜像里带的依赖库及其许可证见 [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt)（镜像内 `/app/THIRD_PARTY_LICENSES.txt`）。

@@ -44,6 +44,7 @@ COPY --from=rust-builder /build/target/release/komga-server /app/komga-server
 COPY --from=web-builder /build/web/dist /app/web/dist
 COPY --from=pdfium /opt/pdfium /opt/pdfium
 COPY entrypoint.sh /app/entrypoint.sh
+COPY LICENSE NOTICE THIRD_PARTY_LICENSES.txt /app/
 RUN chmod +x /app/komga-server /app/entrypoint.sh && mkdir -p /data /cache
 
 ENV PUID=1024 \

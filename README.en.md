@@ -176,4 +176,4 @@ Native runtime dependencies include libvips (image processing), libarchive (RAR)
 
 ## License
 
-MIT. See [LICENSE](LICENSE). Upstream Komga and hadc188/reader use the MIT license. See [NOTICE](NOTICE) and the [upstream Komga license](https://github.com/gotson/komga/blob/master/LICENSE) for third-party notices.
+MIT. See [LICENSE](LICENSE). Upstream Komga and hadc188/reader use the MIT license. See [NOTICE](NOTICE) and the [upstream Komga license](https://github.com/gotson/komga/blob/master/LICENSE) for third-party notices. The libraries shipped in the Docker image and their licenses are listed in [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt) (`/app/THIRD_PARTY_LICENSES.txt` in the image).
