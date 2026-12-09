@@ -13,6 +13,8 @@ COPY Cargo.toml Cargo.lock ./
 COPY crates ./crates
 # komga-plugin's wasmtime bindgen reads the WIT files at compile time.
 COPY plugins/wit ./plugins/wit
+# .git is not in the build context; pass these so the build info is not empty.
+ARG KOMGA_RS_GIT_COMMIT KOMGA_RS_GIT_COMMIT_TIME KOMGA_RS_GIT_BRANCH
 # Keep the x86-64 baseline for older CPUs without AVX.
 RUN ARCH="$(uname -m)" && \
     if [ "$ARCH" = "x86_64" ]; then export RUSTFLAGS="-C target-cpu=x86-64"; fi && \

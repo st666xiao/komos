@@ -201,8 +201,17 @@ fn make_png(width: u32, height: u32, text_comment: Option<&str>) -> Vec<u8> {
 
 fn make_apng(width: u32, height: u32) -> Vec<u8> {
     let row_bytes = (width as usize) * 3 + 1;
-    let raw1 = vec![40_u8; row_bytes * (height as usize)];
-    let raw2 = vec![200_u8; row_bytes * (height as usize)];
+    // Each scanline starts with filter type 0 (None); stricter PNG decoders
+    // (libvips 8.15 on Ubuntu 24.04) reject any other byte there.
+    let frame = |value: u8| {
+        let mut raw = vec![value; row_bytes * (height as usize)];
+        raw.iter_mut()
+            .step_by(row_bytes)
+            .for_each(|filter| *filter = 0);
+        raw
+    };
+    let raw1 = frame(40);
+    let raw2 = frame(200);
     let mut enc1 = ZlibEncoder::new(Vec::new(), Compression::fast());
     enc1.write_all(&raw1).unwrap();
     let z1 = enc1.finish().unwrap();
