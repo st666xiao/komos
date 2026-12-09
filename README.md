@@ -29,7 +29,7 @@ TODO(确认) 使用 Komf、Komelia 做实机联调后，再列出支持的版本
 
 ## Docker 部署
 
-`ghcr.io/st666xiao/komos:latest` 尚未发布。请获取源码，在仓库根目录构建镜像，并设置下面两个部署示例使用的镜像名。 [Komos 仓库](https://github.com/st666xiao/komos)
+镜像发布在 `ghcr.io/st666xiao/komos`，支持 `linux/amd64` 和 `linux/arm64`。`latest` 指向最新正式版，也可以写具体版本号，如 `ghcr.io/st666xiao/komos:v0.1.0`。想自己构建的话，在仓库根目录执行下面两行，下面两个示例就会改用本地镜像。
 
 ```sh
 docker build -t komos .
@@ -54,11 +54,13 @@ docker run -d --name komos \
 
 ### Docker Compose
 
-修改示例文件中的漫画目录，再用前面设置的本地镜像启动。 [docker-compose.example.yml](docker-compose.example.yml)
+修改示例文件中的漫画目录后启动。 [docker-compose.example.yml](docker-compose.example.yml)
 
 ```sh
-PUID="$(id -u)" PGID="$(id -g)" docker compose -f docker-compose.example.yml up -d --pull never
+PUID="$(id -u)" PGID="$(id -g)" docker compose -f docker-compose.example.yml up -d
 ```
+
+用本地构建的镜像时，加上 `--pull never`。
 
 两种方式都在本机通过 `http://localhost:25620` 打开网页。首次启动时，在网页上创建管理员。
 
@@ -72,7 +74,7 @@ docker buildx build --builder komos-multiarch --platform linux/amd64,linux/arm64
   --output type=oci,dest=komos-multiarch.tar .
 ```
 
-Dockerfile 会按平台下载并校验 PDFium。TODO(确认) `linux/arm64` 镜像的构建、启动和 PDF 阅读尚未验证。
+Dockerfile 会按平台下载并校验 PDFium。发布的 `linux/arm64` 镜像在 GitHub 的原生 arm 运行器上构建，还没在 arm64 机器上实测启动和 PDF 阅读。
 
 ## 配置
 

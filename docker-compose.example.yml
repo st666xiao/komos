@@ -1,7 +1,7 @@
 services:
   komos:
     container_name: komos
-    # 镜像尚未发布。本地构建后设置 KOMGA_RS_IMAGE=komos:latest。
+    # 用本地构建的镜像时设置 KOMGA_RS_IMAGE=komos:latest。
     image: ${KOMGA_RS_IMAGE:-ghcr.io/st666xiao/komos:latest}
     restart: unless-stopped
     ports:

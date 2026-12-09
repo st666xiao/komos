@@ -29,7 +29,7 @@ TODO(确认) Verify Komf and Komelia end to end before listing supported version
 
 ## Docker deployment
 
-`ghcr.io/st666xiao/komos:latest` has yet to be published. From the repository root, build the image locally and set its name for the two deployment examples below. [Komos repository](https://github.com/st666xiao/komos)
+Images are published at `ghcr.io/st666xiao/komos` for `linux/amd64` and `linux/arm64`. `latest` follows the newest stable release; pin a version such as `ghcr.io/st666xiao/komos:v0.1.0` if you prefer. To build your own instead, run these two lines from the repository root and the examples below will use the local image.
 
 ```sh
 docker build -t komos .
@@ -54,11 +54,13 @@ docker run -d --name komos \
 
 ### Docker Compose
 
-Set your comics path in the example file and start the locally built image. [docker-compose.example.yml](docker-compose.example.yml)
+Set your comics path in the example file and start it. [docker-compose.example.yml](docker-compose.example.yml)
 
 ```sh
-PUID="$(id -u)" PGID="$(id -g)" docker compose -f docker-compose.example.yml up -d --pull never
+PUID="$(id -u)" PGID="$(id -g)" docker compose -f docker-compose.example.yml up -d
 ```
+
+Add `--pull never` when using a locally built image.
 
 Both methods serve the web interface at `http://localhost:25620`. Create an administrator account there on first launch.
 
@@ -72,7 +74,7 @@ docker buildx build --builder komos-multiarch --platform linux/amd64,linux/arm64
   --output type=oci,dest=komos-multiarch.tar .
 ```
 
-The Dockerfile downloads and verifies PDFium for each target. TODO(确认) The `linux/arm64` image build, startup, and PDF reading are unverified.
+The Dockerfile downloads and verifies PDFium for each target. Published `linux/arm64` images are built on native GitHub arm runners; startup and PDF reading have not yet been tested on arm64 hardware.
 
 ## Configuration
 
