@@ -9,6 +9,7 @@ import { subscribeEvents } from '../api/sse'
 import { signIn } from '../api/users'
 import ThemeToggle from '../components/layout/ThemeToggle.vue'
 import FolderPicker from '../components/setup/FolderPicker.vue'
+import BrandLogo from '../components/brand/BrandLogo.vue'
 import { t } from '../i18n'
 import { currentUser } from '../router'
 
@@ -177,7 +178,7 @@ onUnmounted(() => {
     <div class="theme-control"><ThemeToggle /></div>
     <div class="columns">
       <aside class="intro">
-        <div class="brand"><span class="stamp" aria-hidden="true">{{ t('stamp') }}</span>{{ t('brand') }}</div>
+        <div class="brand"><BrandLogo /></div>
         <h1>{{ t('firstOpen') }}</h1>
         <p>{{ t('firstExplanation') }}</p>
         <ol class="progress">
@@ -188,7 +189,7 @@ onUnmounted(() => {
             <span>{{ t(item.title) }}<small>{{ t(item.subtitle) }}</small></span>
           </li>
         </ol>
-        <span class="watermark" aria-hidden="true">{{ t('stamp') }}</span>
+        <BrandLogo class="watermark" variant="mono" decorative />
       </aside>
 
       <section class="form-area">
@@ -291,10 +292,10 @@ onUnmounted(() => {
   overflow: hidden;
 }
 .intro > :not(.watermark) { position: relative; z-index: 1; }
-.brand { display: flex; align-items: center; gap: 10px; font: 16px var(--serif); letter-spacing: .12em; }
+.brand { display: flex; align-items: center; height: 30px; color: var(--text); }
 h1 { font: clamp(30px, 4.4cqw, 64px)/1.1 var(--serif); letter-spacing: .12em; margin-top: 18px; }
 .intro p { margin-top: 14px; max-width: 44ch; color: var(--dim); }
-.watermark { position: absolute; right: -2cqw; bottom: -6dvh; font: 44dvh/1 var(--serif); color: color-mix(in srgb, var(--ink) 4%, transparent); user-select: none; }
+.watermark { position: absolute; right: -4cqw; bottom: -5dvh; height: 40dvh; color: color-mix(in srgb, var(--ink) 5%, transparent); transform: rotate(-6deg); pointer-events: none; user-select: none; }
 .progress { display: flex; flex-direction: column; margin-top: auto; padding: 32px 0 0; }
 .progress li { display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); color: var(--dim); }
 .progress li.now { color: var(--text); }

@@ -205,7 +205,7 @@ test('S2：冷启动海报墙、旧键迁移、三档开屏与今日刊完整功
   if (info.project.use.hasTouch) {
     await page.getByRole('navigation', { name: '底部导航' }).getByRole('link', { name: '今日刊', exact: true }).click()
   } else {
-    await page.locator('.top').getByRole('link', { name: /漫画書庫|今日刊/ }).first().click()
+    await page.locator('.top').getByRole('link', { name: /Komos|今日刊/ }).first().click()
   }
   await expect(page).toHaveURL(server.url + '/')
   const briefSplash = page.locator('.splash-screen--brief[role="status"]')
@@ -219,7 +219,7 @@ test('S2：冷启动海报墙、旧键迁移、三档开屏与今日刊完整功
   if (info.project.use.hasTouch) {
     await page.getByRole('navigation', { name: '底部导航' }).getByRole('link', { name: '今日刊', exact: true }).click()
   } else {
-    await page.locator('.top').getByRole('link', { name: /漫画書庫|今日刊/ }).first().click()
+    await page.locator('.top').getByRole('link', { name: /Komos|今日刊/ }).first().click()
   }
   await expect(page).toHaveURL(server.url + '/')
   await expect(page.locator('.splash-screen')).toHaveCount(0)

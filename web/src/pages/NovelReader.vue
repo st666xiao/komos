@@ -1001,7 +1001,7 @@ onBeforeUnmount(() => {
       <header class="nr-chrome nr-mast">
         <div class="nr-mast-line">
           <span>
-            漫画書庫 · 阅读室 · {{ mastSourceLabel }}
+            Komos · 阅读室 · {{ mastSourceLabel }}
             <template v-if="singleSourceOverride">（本章临时来自 {{ singleSourceOverride.sourceName }}）</template>
           </span>
           <span>

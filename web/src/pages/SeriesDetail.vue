@@ -395,10 +395,12 @@ void load().then(() => {
                 : t('startFromVolume', { number: volume(resume) }) }}
             </RouterLink>
             <RouterLink v-if="first && resume && first.id !== resume.id && canStream(currentUser)"
-              class="fr-button" :to="bookRoute(first.id, 1)">{{ t('startFromVolume', { number: volume(first) }) }}</RouterLink>
+              class="fr-button second" :to="bookRoute(first.id, 1)">{{ t('startFromVolume', { number: volume(first) }) }}</RouterLink>
+            <span class="act-sep" aria-hidden="true" />
             <button v-for="key in (['favorite', 'want', 'hidden'] as const)" :key="key" type="button" class="fr-chip"
               :disabled="saving || !state"
-              :aria-pressed="Boolean(state?.[key])" @click="toggle(key)"><i v-if="key === 'favorite'" class="heart" aria-hidden="true" />{{ t(key) }}</button>
+              :aria-pressed="Boolean(state?.[key])" @click="toggle(key)"><i class="act-glyph" :class="key" aria-hidden="true" />{{ t(key) }}</button>
+            <span class="act-sep" aria-hidden="true" />
             <a v-if="canDownload(currentUser) && books.length" class="fr-button" :href="'/api/v1/series/' + encodeURIComponent(id) + '/file'">
               {{ t('seriesDownloadZip') }} · {{ downloadSize }}
             </a>
@@ -565,14 +567,33 @@ void load().then(() => {
 </template>
 
 <style scoped>
-.heart { font-style: normal; }
-.heart::before { content: "♡"; }
-[aria-pressed=true] > .heart::before { content: "♥"; }
+/* 2026-12-09 UI 精度 A：按钮分三级（主按钮红色实心 → 从第 1 卷细黑框 → 其余无框文字），位置不变 */
+.act-glyph { font-style: normal; color: var(--faint); }
+.act-glyph.favorite::before { content: "♡"; }
+.act-glyph.want::before { content: "☆"; }
+.act-glyph.hidden::before { content: "⊘"; }
+[aria-pressed=true] > .act-glyph { color: var(--hanko); }
+[aria-pressed=true] > .act-glyph.favorite::before { content: "♥"; }
+[aria-pressed=true] > .act-glyph.want::before { content: "★"; }
+.fr-actions { align-items: center; gap: 4px; }
+.fr-actions > .primary { margin-inline-end: 4px; }
+.fr-actions > .second { border-color: var(--ink); background: none; }
+.fr-actions > .fr-chip,
+.fr-actions > :deep(.fr-button:not(.primary):not(.second)),
+.fr-actions :deep(summary.fr-button) { border-color: transparent; background: none; color: var(--dim); padding-inline: 8px; }
+.fr-actions > .fr-chip:hover,
+.fr-actions > :deep(.fr-button:not(.primary):not(.second):hover),
+.fr-actions :deep(summary.fr-button:hover) { border-color: transparent; color: var(--text); }
+.fr-actions > .fr-chip[aria-pressed=true] { border-color: transparent; color: var(--text); }
+.act-sep { width: 1px; height: 18px; margin-inline: 6px; background: var(--line); }
+.series-cover :deep(.picture) { border-color: var(--line); box-shadow: 0 12px 30px rgba(0, 0, 0, .18); }
+.fr-facts .fr-chip { border-color: transparent; background: var(--raised-2); }
+.fr-section-head { border-bottom-width: 1px; border-bottom-color: var(--line); }
 .series-cover { position: relative; }
 .series-cover .stamp { position: absolute; top: 5px; right: -6px; width: auto; padding: 0 7px; font-size: 13px; }
 .fr-actions .fr-chip { min-height: 36px; }
 .series-summary { margin-top: 16px; max-width: 74ch; }
-.series-summary summary { cursor: pointer; color: var(--hanko); }
+.series-summary summary { cursor: pointer; color: var(--dim); }
 .series-summary p { white-space: pre-line; }
 .series-progress { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin-top: 18px; max-width: 480px; }
 .series-expected { margin-block: 6px; }
@@ -587,10 +608,13 @@ void load().then(() => {
 .missing-volume .volume-name { margin-block: 5px; }
 .volume-paging { justify-content: center; margin-block: 10px; }
 .volume-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-inline-start: auto; font-size: 13px; }
-.volume-tools .fr-switch { margin-inline-start: 0; }
+.volume-tools .fr-switch { margin-inline-start: 0; border-color: transparent; }
+.volume-tools .fr-switch button[aria-pressed=true] { color: var(--text); background: none; box-shadow: inset 0 -2px 0 var(--text); }
+.volume-tools > .fr-button, .volume-sort > .fr-button { border-color: transparent; background: none; color: var(--dim); }
+.volume-tools > .fr-button:hover, .volume-sort > .fr-button:hover { color: var(--text); }
 .volume-tools .fr-switch > button { min-height: 34px; }
 .volume-select {
-  min-height: 36px; padding: 4px 8px; border: 1px solid var(--line); background: var(--raised); color: var(--ink); font: inherit;
+  min-height: 36px; padding: 4px 8px; border: 1px solid transparent; background: none; color: var(--dim); font: inherit;
 }
 .volume-sort { position: relative; }
 .volume-sort-panel {
@@ -612,7 +636,7 @@ void load().then(() => {
   display: grid; grid-template-columns: 40px minmax(0, 1fr) minmax(92px, 13%) minmax(52px, 9%) minmax(62px, 10%) minmax(70px, 10%);
   align-items: center; gap: 10px 14px; padding: calc(8px + (var(--row-y) - 16px) / 2) 4px; border-bottom: 1px solid var(--line);
 }
-.volume-list .volume-columns { color: var(--dim); border-color: var(--ink); font-size: 12px; }
+.volume-list .volume-columns { color: var(--dim); border-color: var(--line); font-size: 12px; }
 .volume-list :is(.volume-field, .volume-progress, .volume-columns > :nth-child(n + 3)) { text-align: end; }
 @container room (max-width: 720px) { .series-cover { width: 58%; max-width: 240px; justify-self: center; } }
 @container room (max-width: 620px) {

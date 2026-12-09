@@ -4,6 +4,11 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Komos</title>
+    <meta name="theme-color" content="#f2ecdd" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <script>
       try {
         var root = document.documentElement;
@@ -13,6 +18,8 @@
         var saved = localStorage.getItem('komga-theme');
         var mode = (saved === 'paper' || saved === 'ink') ? saved : (window.matchMedia('(prefers-color-scheme: light)').matches ? 'paper' : 'ink');
         root.dataset.theme = mode;
+        var themeMeta = document.querySelector('meta[name="theme-color"]');
+        if (themeMeta) themeMeta.content = mode === 'paper' ? '#f2ecdd' : '#161310';
         if (!isReader) {
           var raw = localStorage.getItem('komga-appearance-paint');
           if (raw) {

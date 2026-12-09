@@ -7,6 +7,7 @@ import { authorizationUrl, getOAuthProviders, type OAuthProvider } from '../api/
 import { fetchLoginCaptcha, signIn, signOut } from '../api/users'
 import ThemeToggle from '../components/layout/ThemeToggle.vue'
 import PosterWall from '../components/login/PosterWall.vue'
+import BrandLogo from '../components/brand/BrandLogo.vue'
 import { t, translatedError } from '../i18n'
 import { classifyLoginError, type LoginErrorDecision } from '../lib/login-captcha'
 import { currentUser, loginDestination } from '../router'
@@ -208,7 +209,7 @@ async function submit() {
 <template>
   <main class="login">
     <PosterWall />
-    <span class="brand"><span class="stamp" aria-hidden="true">{{ t('stamp') }}</span>{{ t('brand') }}</span>
+    <span class="brand"><BrandLogo /></span>
     <div class="theme-control"><ThemeToggle /></div>
     <div class="panel-position" :class="{ 'with-oauth': providers.length || oauthError }">
       <form class="panel" novalidate @submit.prevent="submit">
@@ -287,7 +288,7 @@ async function submit() {
   align-items: center;
   background: var(--paper);
 }
-.brand { position: absolute; inset: auto auto 2.4dvh 2.4cqw; display: flex; align-items: center; gap: 10px; font: 16px var(--serif); letter-spacing: .12em; }
+.brand { position: absolute; z-index: 5; inset: auto auto 2.4dvh 2.4cqw; display: flex; align-items: center; height: 30px; color: var(--text); }
 .theme-control { position: absolute; inset: 16px 18px auto auto; z-index: 1; }
 .panel-position { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: end; padding: 52px 6cqw; }
 .panel {

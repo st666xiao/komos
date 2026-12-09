@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Komos 品牌资产一览</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; background:#f2ecdd; color:#1c1c1c; font:14px/1.6 -apple-system,"PingFang SC",sans-serif; }
+  main { max-width:1120px; margin:0 auto; padding:36px 28px 70px; }
+  h1 { font:26px/1.3 "Songti SC",serif; letter-spacing:.06em; margin:0 0 4px; }
+  h2 { font:600 13px/1 "SF Mono",Menlo,monospace; letter-spacing:.08em; margin:34px 0 10px; border-top:2px solid #1c1c1c; padding-top:12px; }
+  p { color:#6b6457; margin:0 0 12px; }
+  .two { display:grid; grid-template-columns:1fr 1fr; }
+  .two > div { padding:28px; display:flex; gap:28px; align-items:center; justify-content:center; flex-wrap:wrap; min-height:150px; }
+  .l { background:#f2ecdd; outline:1px solid #ddd3bd; } .d { background:#161310; color:#e8e0cd; }
+  .w { background:#fff; outline:1px solid #ddd3bd; }
+  img { display:block; }
+  figure { margin:0; display:grid; justify-items:center; gap:6px; font:11px/1 "SF Mono",Menlo,monospace; color:#8a8170; }
+  .px img { image-rendering:pixelated; }
+  .tab { display:flex; align-items:center; gap:8px; background:#fff; border-radius:8px 8px 0 0; padding:8px 14px; width:260px; font-size:12.5px; color:#333; box-shadow:0 1px 0 #ddd; }
+  .tab.dk { background:#35363a; color:#e8eaed; box-shadow:none; }
+  .mono { color:#1c1c1c; } .d .mono { color:#e8e0cd; } .redmono { color:#d9382c; }
+  .mono svg, .redmono svg { width:72px; height:72px; display:block; }
+</style>
+</head>
+<body>
+<main>
+<h1>Komos 品牌资产</h1>
+<p>由 <code>assets/brand/build.py</code> 生成。左边浅色（原稿纸底），右边深色（墨纸底）。</p>
+
+<h2>横排组合 · logo-horizontal-light / -dark.svg</h2>
+<div class="two"><div class="l"><img src="logo-horizontal-light.svg" height="72"></div><div class="d"><img src="logo-horizontal-dark.svg" height="72"></div></div>
+
+<h2>竖排组合 · svg/logo-stacked-light / -dark.svg</h2>
+<div class="two"><div class="l"><img src="svg/logo-stacked-light.svg" height="150"></div><div class="d"><img src="svg/logo-stacked-dark.svg" height="150"></div></div>
+
+<h2>图形标 · logo-mark · svg/logo-mark-small · logo-mono</h2>
+<div class="two">
+  <div class="l">
+    <figure><img src="logo-mark.svg" width="128">mark</figure>
+    <figure><img src="svg/logo-mark-small.svg" width="64">small（≤32px）</figure>
+    <figure><img src="logo-mono.svg" width="64">mono（currentColor）</figure>
+  </div>
+  <div class="d">
+    <figure><img src="svg/logo-mark-dark.svg" width="128">mark-dark</figure>
+    <figure><img src="svg/logo-mark-small-dark.svg" width="64">small-dark</figure>
+    <figure><img src="logo-mono.svg" width="64" style="filter:invert(.92)">mono</figure>
+  </div>
+</div>
+
+<h2>字标 · svg/logo-wordmark-light / -dark.svg</h2>
+<div class="two"><div class="l"><img src="svg/logo-wordmark-light.svg" height="44"></div><div class="d"><img src="svg/logo-wordmark-dark.svg" height="44"></div></div>
+
+<h2>PNG 实际像素 · png/logo-mark-*.png</h2>
+<div class="two">
+  <div class="l px">
+    <figure><img src="png/logo-mark-16.png" width="16">16</figure>
+    <figure><img src="png/logo-mark-32.png" width="32">32</figure>
+    <figure><img src="png/logo-mark-48.png" width="48">48</figure>
+    <figure><img src="png/logo-mark-64.png" width="64">64</figure>
+    <figure><img src="png/logo-mark-128.png" width="128">128</figure>
+  </div>
+  <div class="d px">
+    <figure><img src="png/logo-mark-16.png" width="16">16</figure>
+    <figure><img src="png/logo-mark-32.png" width="32">32</figure>
+    <figure><img src="png/logo-mark-dark-64.png" width="64">dark 64</figure>
+    <figure><img src="png/logo-mark-dark-128.png" width="128">dark 128</figure>
+  </div>
+</div>
+
+<h2>浏览器标签 · favicon · App / PWA 图标</h2>
+<div class="two">
+  <div class="l" style="flex-direction:column;gap:10px">
+    <div class="tab"><img src="png/logo-mark-16.png" width="16"> Komos — 书库</div>
+    <div class="tab dk"><img src="png/logo-mark-16.png" width="16"> Komos — 书库</div>
+  </div>
+  <div class="w">
+    <figure><img src="apple-touch-icon.png" width="90" style="border-radius:20px">apple-touch-icon</figure>
+    <figure><img src="icon-192.png" width="90">icon-192 / 512</figure><figure><img src="icon-512-maskable.png" width="90" style="border-radius:50%">512-maskable（圆形裁切）</figure>
+  </div>
+</div>
+</main>
+</body>
+</html>

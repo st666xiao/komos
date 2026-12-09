@@ -29,7 +29,7 @@ TODO(确认) Verify Komf and Komelia end to end before listing supported version
 
 ## Docker deployment
 
-Images are published at `ghcr.io/st666xiao/komos` for `linux/amd64` and `linux/arm64`. `latest` follows the newest stable release; pin a version such as `ghcr.io/st666xiao/komos:v0.1.0` if you prefer. To build your own instead, run these two lines from the repository root and the examples below will use the local image.
+Images are published at `ghcr.io/st666xiao/komos` for `linux/amd64` and `linux/arm64`. `latest` follows the newest stable release; pin a version such as `ghcr.io/st666xiao/komos:v0.1.1` if you prefer. To build your own instead, run these two lines from the repository root and the examples below will use the local image.
 
 ```sh
 docker build -t komos .

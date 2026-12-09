@@ -29,7 +29,7 @@ TODO(确认) 使用 Komf、Komelia 做实机联调后，再列出支持的版本
 
 ## Docker 部署
 
-镜像发布在 `ghcr.io/st666xiao/komos`，支持 `linux/amd64` 和 `linux/arm64`。`latest` 指向最新正式版，也可以写具体版本号，如 `ghcr.io/st666xiao/komos:v0.1.0`。想自己构建的话，在仓库根目录执行下面两行，下面两个示例就会改用本地镜像。
+镜像发布在 `ghcr.io/st666xiao/komos`，支持 `linux/amd64` 和 `linux/arm64`。`latest` 指向最新正式版，也可以写具体版本号，如 `ghcr.io/st666xiao/komos:v0.1.1`。想自己构建的话，在仓库根目录执行下面两行，下面两个示例就会改用本地镜像。
 
 ```sh
 docker build -t komos .

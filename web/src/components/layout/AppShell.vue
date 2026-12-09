@@ -13,6 +13,7 @@ import { landingRoute } from '../../lib/library-prefs'
 import { schedulePosterRefresh } from '../../lib/poster-cache'
 import SearchSuggestions from '../find-read/SearchSuggestions.vue'
 import ThemeToggle from './ThemeToggle.vue'
+import BrandLogo from '../brand/BrandLogo.vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -178,8 +179,8 @@ async function logout() {
     <div class="bg-layer" aria-hidden="true"></div>
     <header class="top">
       <div class="wrap top-content">
-        <RouterLink :to="{ name: 'home' }" class="brand">
-          <span class="stamp" aria-hidden="true">{{ t('stamp') }}</span>{{ t('brand') }}
+        <RouterLink :to="{ name: 'home' }" class="brand" aria-label="Komos">
+          <BrandLogo decorative />
         </RouterLink>
         <nav class="main-nav" :aria-label="t('mainNavigation')">
           <template v-for="item in mainNav" :key="item.label">
@@ -313,7 +314,8 @@ async function logout() {
 .nav-lib-menu hr { border: 0; border-top: 1px solid var(--line); margin: 6px 0; }
 .nav-lib-empty { padding: 6px 14px; white-space: normal; }
 .main-nav .nav-lib-empty a { display: inline; padding: 0; color: var(--hanko); text-decoration: underline; }
-.brand { display: flex; align-items: center; gap: 12px; white-space: nowrap; font: 18px var(--serif); letter-spacing: .12em; }
+.brand { display: flex; align-items: center; height: 30px; color: var(--text); }
+.brand .brand-logo { width: auto; height: 100%; }
 svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; }
 .search { display: flex; position: relative; flex: 1; max-width: 430px; min-width: 0; margin-inline-start: auto; }
 .search input { width: 100%; height: 38px; background: var(--raised); border: 1px solid var(--line); padding: 0 64px 0 12px; }
@@ -336,7 +338,7 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 @container room (max-width: 720px) {
   .wrap { padding-inline: 18px; }
   .top-content { height: 56px; gap: 10px; }
-  .brand { font-size: 16px; }
+  .brand { height: 26px; }
   .search, .main-nav, .top-tools, .desktop-theme { display: none; }
   .mobile-search { display: grid; place-items: center; width: 42px; height: 42px; margin-inline-start: auto; }
   .content { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }

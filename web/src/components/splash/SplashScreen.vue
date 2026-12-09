@@ -17,6 +17,7 @@ import {
   splashItemKey,
 } from '../../lib/splash-settings'
 import ArtStage from './ArtStage.vue'
+import BrandLogo from '../brand/BrandLogo.vue'
 import SplashPosterWall from './SplashPosterWall.vue'
 
 type Kind = 'full' | 'brief'
@@ -358,7 +359,7 @@ onBeforeUnmount(() => {
     :class="[`splash-screen--${kind}`, { 'is-leaving': leaving, 'is-reduced': reduced }]"
     :style="{ '--splash-fade': `${fadeMs}ms` }"
     role="status"
-    aria-label="正在进入漫画书库"
+    aria-label="正在进入 Komos"
     @pointerdown="onPointerSkip"
   >
     <SplashPosterWall
@@ -381,8 +382,7 @@ onBeforeUnmount(() => {
     />
     <div class="splash-screen__scrim" aria-hidden="true" />
     <div class="splash-screen__caption">
-      <span class="splash-screen__stamp">蔵</span>
-      <span>漫画書庫</span>
+      <BrandLogo class="splash-screen__logo" />
       <span v-if="kind === 'full'" class="splash-screen__progress" aria-hidden="true"><i /></span>
     </div>
     <span v-if="kind === 'full'" class="splash-screen__skip">点击跳过</span>
@@ -426,16 +426,9 @@ onBeforeUnmount(() => {
   text-shadow: 0 1px 12px #000;
   pointer-events: none;
 }
-.splash-screen__stamp {
-  display: grid;
-  place-items: center;
-  width: 25px;
-  height: 25px;
-  background: var(--hanko, #e04536);
-  color: var(--on-hanko, #fff);
-  font-size: 15px;
-  letter-spacing: 0;
-  transform: rotate(-4deg);
+.splash-screen__logo {
+  height: 28px;
+  filter: drop-shadow(0 1px 8px rgba(0, 0, 0, .7));
 }
 .splash-screen__progress {
   position: absolute;
