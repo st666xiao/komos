@@ -169,6 +169,29 @@ async fn both_switches_are_required_for_delete_and_import() {
     }
 }
 
+#[tokio::test]
+async fn scan_marker_setting_is_opt_in_and_enqueues_a_scan_when_changed() {
+    let f = Fixture::new(false).await;
+    let url = "/api/v1/libraries/lib";
+    let before = json_body(f.request("GET", url, Value::Null).await).await;
+    assert_eq!(before["scanRequireMarker"], false);
+    let response = f
+        .request("PATCH", url, json!({"scanRequireMarker": true}))
+        .await;
+    assert!(response.status().is_success());
+    let after = json_body(f.request("GET", url, Value::Null).await).await;
+    assert_eq!(after["scanRequireMarker"], true);
+    assert!(
+        f.state
+            .jobs
+            .run_once(|job| f.state.execute_job(job))
+            .await
+            .unwrap()
+    );
+    let after_scan = json_body(f.request("GET", url, Value::Null).await).await;
+    assert_eq!(after_scan["unavailable"], true);
+}
+
 #[cfg(unix)]
 #[tokio::test]
 async fn series_deletion_preflights_paths_and_removes_only_recorded_files() {

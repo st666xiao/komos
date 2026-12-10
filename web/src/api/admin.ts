@@ -19,6 +19,7 @@ export interface ManagedLibrary extends Library {
   scanInterval: string
   scanDirectoryExclusions?: string[]
   scanForceModifiedTime?: boolean
+  scanRequireMarker?: boolean
   oneshotsDirectory: string | null
   importComicInfoBook: boolean
   importComicInfoSeries: boolean

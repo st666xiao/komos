@@ -1906,6 +1906,8 @@ export const zh = {
   triageNextGroup: '换一组',
   adminScanExclusions: '目录排除规则（每行一条）',
   adminScanForceModifiedTime: '强制检查修改时间',
+  adminScanRequireMarker: '检查 NAS 挂载标记',
+  adminScanMarkerHelp: '先在 NAS 上的书库根目录创建空文件 .komos-library。启用后，缺少该文件时会暂停此书库的扫描。',
 } as const
 
 export const zhErrors: Readonly<Record<string, string>> = {

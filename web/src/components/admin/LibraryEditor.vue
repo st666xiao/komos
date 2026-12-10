@@ -142,6 +142,10 @@ async function remove() {
             <label v-for="(label, field) in scanOptions" :key="field" class="admin-check">
               <input v-model="draft[field]" type="checkbox"><span>{{ t(label) }}</span>
             </label>
+            <label class="admin-check">
+              <input v-model="draft.scanRequireMarker" type="checkbox" aria-describedby="scan-marker-help"><span>{{ t('adminScanRequireMarker') }}</span>
+            </label>
+            <p id="scan-marker-help" class="admin-meta">{{ t('adminScanMarkerHelp') }}</p>
             <label class="admin-field">{{ t('adminScanInterval') }}<select v-model="draft.scanInterval">
               <option v-for="(label, value) in intervals" :value="value" :key="value">{{ t(label) }}</option>
             </select></label>

@@ -1,6 +1,6 @@
 import { expect, type Page, type TestInfo } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
-import { chmod, copyFile, mkdir, readFile, rm } from 'node:fs/promises'
+import { chmod, copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { repo, test } from './server'
 
@@ -61,6 +61,26 @@ test('普通账号访问管理路由被挡，管理入口仅管理员可见', as
   await expect(page).toHaveURL(server.url + '/')
   await page.goto(server.url + '/me')
   await expect(page.getByRole('link', { name: '管理', exact: true })).toHaveCount(0)
+})
+
+test('书库编辑器保存 NAS 挂载标记设置', async ({ page, server }) => {
+  await writeFile(join(server.shelf, '.komos-library'), '')
+  await page.goto(server.url + '/admin/libraries')
+  await signIn(page, adminEmail)
+  await page.getByRole('button', { name: '新建书库' }).click()
+  await page.getByLabel('名称', { exact: true }).fill('NAS 测试书库')
+  await page.getByLabel('目录', { exact: true }).fill(server.shelf)
+  await page.getByRole('button', { name: '扫描', exact: true }).click()
+  const marker = page.getByRole('checkbox', { name: '检查 NAS 挂载标记' })
+  await expect(marker).not.toBeChecked()
+  await marker.check()
+  await page.getByRole('button', { name: '保存并扫描' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+
+  await page.reload()
+  await page.getByRole('button', { name: 'NAS 测试书库', exact: true }).click()
+  await page.getByRole('button', { name: '扫描', exact: true }).click()
+  await expect(marker).toBeChecked()
 })
 
 test('值班台、书库、用户限制、重复页、导入、任务及设置', async ({ page, request, server }, info) => {

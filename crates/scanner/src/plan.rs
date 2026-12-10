@@ -61,14 +61,21 @@ impl ScanPlan {
         report: &mut dyn FnMut(ScanProgress),
     ) -> Self {
         let found = &mut |found| report(ScanProgress::Discovering { found });
-        let tree = match discover_reporting(Path::new(&library.root), &library.options, found) {
+        let root = Path::new(&library.root);
+        let tree = match check_scan_marker(root, library.scan_require_marker)
+            .and_then(|()| discover_reporting(root, &library.options, found))
+        {
             Ok(tree) => tree,
             Err(error) => return Self::Unavailable(error),
         };
         for path in &tree.unreadable {
             tracing::warn!(path = %path.display(), "skipping unverified library path");
         }
-        Self::Available(reconcile(library, snapshot, tree, deep, report))
+        let scan = reconcile(library, snapshot, tree, deep, report);
+        match check_scan_marker(root, library.scan_require_marker) {
+            Ok(()) => Self::Available(scan),
+            Err(error) => Self::Unavailable(error),
+        }
     }
 }
 
@@ -162,7 +169,9 @@ fn reconcile(
             snapshot
                 .roots
                 .get(&book.library_id)
-                .is_some_and(|root| source_is_missing(Path::new(root), Path::new(&book.path)))
+                .is_some_and(|(root, require_marker)| {
+                    source_is_missing(Path::new(root), Path::new(&book.path), *require_marker)
+                })
         };
         if absent {
             // A trashed book can reappear at its own path, but that path
@@ -648,8 +657,22 @@ fn fingerprint<'a>(items: impl Iterator<Item = (u64, &'a str)>) -> Vec<(u64, &'a
     fingerprint
 }
 
-fn source_is_missing(root: &Path, path: &Path) -> bool {
-    if !path.starts_with(root) || !readable_directory(root) {
+fn check_scan_marker(root: &Path, required: bool) -> io::Result<()> {
+    if required
+        && !fs::symlink_metadata(root.join(".komos-library")).is_ok_and(|file| file.is_file())
+    {
+        return Err(io::Error::other(
+            "required .komos-library marker is missing, inaccessible or not a regular file",
+        ));
+    }
+    Ok(())
+}
+
+fn source_is_missing(root: &Path, path: &Path, require_marker: bool) -> bool {
+    if !path.starts_with(root)
+        || check_scan_marker(root, require_marker).is_err()
+        || !readable_directory(root)
+    {
         return false;
     }
     // Do not infer absence when an intermediate directory is unreadable.

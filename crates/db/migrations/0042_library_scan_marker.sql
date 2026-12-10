@@ -1,0 +1,1 @@
+ALTER TABLE library ADD COLUMN scan_require_marker INTEGER NOT NULL DEFAULT 0;

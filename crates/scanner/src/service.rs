@@ -198,6 +198,7 @@ impl Scanner {
             current.root == library.root
                 && current.options == library.options
                 && current.hash_koreader == library.hash_koreader
+                && current.scan_require_marker == library.scan_require_marker
         }) {
             return Ok(());
         }

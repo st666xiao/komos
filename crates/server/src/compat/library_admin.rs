@@ -42,6 +42,7 @@ struct LibraryOptions {
     import_local_artwork: bool,
     import_barcode_isbn: bool,
     scan_force_modified_time: bool,
+    scan_require_marker: bool,
     scan_interval: ScanInterval,
     scan_on_startup: bool,
     scan_cbx: bool,
@@ -97,6 +98,7 @@ impl Default for LibraryOptions {
             import_local_artwork: true,
             import_barcode_isbn: true,
             scan_force_modified_time: false,
+            scan_require_marker: false,
             scan_interval: ScanInterval::Every6h,
             scan_on_startup: false,
             scan_cbx: true,
@@ -124,6 +126,7 @@ impl LibraryOptions {
             || self.scan_pdf != previous.scan_pdf
             || self.scan_epub != previous.scan_epub
             || self.scan_force_modified_time != previous.scan_force_modified_time
+            || self.scan_require_marker != previous.scan_require_marker
             || self.scan_directory_exclusions != previous.scan_directory_exclusions
     }
 
@@ -179,7 +182,7 @@ impl LibraryOptions {
                 import_comicinfo_series_append_volume=?19, import_comicinfo_collection=?20,
                 import_comicinfo_readlist=?21, import_local_artwork=?22, import_barcode_isbn=?23,
                 import_epub_book=?24, import_epub_series=?25, import_mylar_series=?26,
-                repair_extensions=?27, convert_to_cbz=?28,
+                repair_extensions=?27, convert_to_cbz=?28, scan_require_marker=?29,
                 updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')
              WHERE id=?1",
         )
@@ -219,6 +222,7 @@ impl LibraryOptions {
         .bind(self.import_mylar_series)
         .bind(self.repair_extensions)
         .bind(self.convert_to_cbz)
+        .bind(self.scan_require_marker)
         .execute(&mut *db)
         .await
         .map_err(db_error)?;
