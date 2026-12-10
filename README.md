@@ -11,6 +11,18 @@
 
 Komos 是 Komga 的 Rust 重写版（原名 komga-rs）。它兼容 Komga 1.30.1 的接口，沿用 Komga 的书库和客户端生态。Komos 是独立维护的非官方项目，与上游无隶属关系。感谢上游 Komga 及其贡献者。 [上游 gotson/komga](https://github.com/gotson/komga)
 
+## 截图
+
+截图里的书库是演示数据：封面、内页、书名、作者和简介都是为演示生成的原创内容，与任何真实作品无关。
+
+![今日刊首页：今日头条、接着读、今日一册](docs/screenshots/01-home.png)
+
+| 书库 | 系列页（缺卷提示） |
+|---|---|
+| ![书库封面墙](docs/screenshots/02-library.png) | ![系列页](docs/screenshots/03-series.png) |
+| **阅读器** | **手机首页** |
+| ![漫画阅读器](docs/screenshots/04-reader.png) | <img src="docs/screenshots/05-phone-home.png" alt="手机首页" width="260"> |
+
 ## 为什么重写
 
 - 空闲内存占用很低。可以通过 `[resources]` 调整内存目标，由服务据此分配并发和缓存。

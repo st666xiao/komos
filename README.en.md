@@ -11,6 +11,18 @@
 
 Komos, formerly komga-rs, is a Rust rewrite of Komga. It is compatible with Komga 1.30.1 interfaces and uses the same library and client ecosystem. Komos is an independent, unofficial project with no affiliation to upstream Komga. Thanks to the Komga project and its contributors. [Upstream gotson/komga](https://github.com/gotson/komga)
 
+## Screenshots
+
+The library in these screenshots is demo data. Covers, pages, titles, authors, and summaries were generated for the demo and are not taken from any real work.
+
+![Home page with the featured spread, continue reading, and today's pick](docs/screenshots/01-home.png)
+
+| Library | Series page with missing volumes |
+|---|---|
+| ![Library cover wall](docs/screenshots/02-library.png) | ![Series page](docs/screenshots/03-series.png) |
+| **Reader** | **Home on a phone** |
+| ![Comic reader](docs/screenshots/04-reader.png) | <img src="docs/screenshots/05-phone-home.png" alt="Home on a phone" width="260"> |
+
 ## Why the rewrite
 
 - Very low idle memory use. The `[resources]` section lets you tune the memory target that guides concurrency and caching.
