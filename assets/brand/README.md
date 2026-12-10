@@ -24,6 +24,7 @@
 | `icon-192.png` / `icon-512.png` | PWA 图标，透明底 |
 | `icon-512-maskable.png` | PWA maskable，图形标占 60%，在中间 80% 的安全区里 |
 | `png/` | 其他尺寸的 PNG：图形标 16–1024，横排组合宽 1200 |
+| `social-preview.png` | 1280×640，GitHub 仓库的社交预览图（Settings → Social preview 上传） |
 
 ## 颜色
 
@@ -49,6 +50,7 @@
 python3 assets/brand/build.py --png
 ```
 
+- 社交预览图另用 `python3 assets/brand/social.py` 生成；说明文字用系统字体（PingFang SC / Avenir Next），换机器重画字形可能略有不同。
 - 只写 SVG 时不需要任何依赖。加 `--png` 会用本机的 Google Chrome 无头截图，再用 Pillow 缩放，并打包成 `favicon.ico`。
 - 字标轮廓存在 `src/komos-fredoka-semibold.json` 里。改字距或排版只需要改 `build.py`，不用字体文件。
 - 要换字或换字重，就重新提取轮廓（macOS 自带 swift 和 CoreText，不用另装软件）：
