@@ -9,7 +9,9 @@
 
 [简体中文](README.md)
 
-Komos, formerly komga-rs, is a Rust rewrite of Komga. It is compatible with Komga 1.30.1 interfaces and uses the same library and client ecosystem. Komos is an independent, unofficial project with no affiliation to upstream Komga. Thanks to the Komga project and its contributors. [Upstream gotson/komga](https://github.com/gotson/komga)
+**A light, fast home for your comics and novels, right on your NAS.** Library, reader and progress sync in one place, using about 20 MB of memory when idle.
+
+Komos started as a Rust rewrite of Komga (formerly komga-rs). It stays compatible with Komga 1.30.1 interfaces, so existing clients such as Mihon, Komelia, KOReader and Kobo can connect directly. Komos is independently maintained and not affiliated with upstream Komga; thanks to [Komga](https://github.com/gotson/komga) and its contributors.
 
 ## Screenshots
 
@@ -23,11 +25,12 @@ The library in these screenshots is demo data. Covers, pages, titles, authors, a
 | **Reader** | **Home on a phone** |
 | ![Comic reader](docs/screenshots/04-reader.png) | <img src="docs/screenshots/05-phone-home.png" alt="Home on a phone" width="260"> |
 
-## Why the rewrite
+## Why Komos
 
-- Very low idle memory use. The `[resources]` section lets you tune the memory target that guides concurrency and caching.
-- Reading state and page analysis now live on the server, where other clients can use them.
-- A new web interface for browsing and reading.
+- **Light**: about 20 MB of memory when idle, so it fits next to your other NAS services. The `[resources]` section sets a memory target that guides concurrency and caching.
+- **Fast**: written in Rust; scanning, thumbnails and page turns don't wait for a JVM to warm up.
+- **All in one**: comics, EPUB books and web novels (Legado book sources) in one place. Reading state and page analysis live on the server, so you can pick up on another device.
+- **A new web library and reader**: nothing to install, just open a browser.
 
 ## Features
 

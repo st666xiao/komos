@@ -9,7 +9,9 @@
 
 [English](README.en.md)
 
-Komos 是 Komga 的 Rust 重写版（原名 komga-rs）。它兼容 Komga 1.30.1 的接口，沿用 Komga 的书库和客户端生态。Komos 是独立维护的非官方项目，与上游无隶属关系。感谢上游 Komga 及其贡献者。 [上游 gotson/komga](https://github.com/gotson/komga)
+**装在 NAS 里的漫画小说书房。** 书库、阅读器、进度同步一站搞定，更轻更快，空闲时只占约 20 MB 内存。
+
+Komos 从 Komga 的 Rust 重写起步（原名 komga-rs），兼容 Komga 1.30.1 的接口，Mihon、Komelia、KOReader、Kobo 等现有客户端可以直接连接。Komos 独立维护，与上游 Komga 没有隶属关系；感谢 [Komga](https://github.com/gotson/komga) 及其贡献者。
 
 ## 截图
 
@@ -23,11 +25,12 @@ Komos 是 Komga 的 Rust 重写版（原名 komga-rs）。它兼容 Komga 1.30.1
 | **阅读器** | **手机首页** |
 | ![漫画阅读器](docs/screenshots/04-reader.png) | <img src="docs/screenshots/05-phone-home.png" alt="手机首页" width="260"> |
 
-## 为什么重写
+## 为什么选 Komos
 
-- 空闲内存占用很低。可以通过 `[resources]` 调整内存目标，由服务据此分配并发和缓存。
-- 把阅读状态、页面分析等原先靠前端绕路实现的功能放到服务端。
-- 提供全新的网页书库和阅读器。
+- **轻**：空闲内存约 20 MB，适合和别的服务一起挤在 NAS 上。可以通过 `[resources]` 设内存目标，服务据此安排并发和缓存。
+- **快**：Rust 编写，扫描、出图和翻页都不用等 JVM 热身。
+- **一站式**：漫画、EPUB 和网络小说（兼容 Legado 书源）都在这里读，阅读状态、页面分析都保存在服务端，换设备接着读。
+- **全新网页书库和阅读器**：不装 App，浏览器打开就能用。
 
 ## 功能
 
