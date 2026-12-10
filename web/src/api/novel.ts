@@ -312,25 +312,23 @@ export const novelFeaturesLoaded = ref(false)
 let featureLoadPromise: Promise<boolean> | null = null
 
 export async function loadNovelFeatures(force = false): Promise<boolean> {
+  if (featureLoadPromise) return featureLoadPromise
   if (novelFeaturesLoaded.value && !force) return novelEnabled.value
-  if (featureLoadPromise && !force) return featureLoadPromise
-  featureLoadPromise = api<NovelFeatures>('/api/rr/v1/features', { handleUnauthorized: false })
+  const request = api<NovelFeatures>('/api/rr/v1/features', { handleUnauthorized: false, cache: 'no-store' })
     .then(data => {
-      novelEnabled.value = Boolean(data?.novelEnabled)
-      pluginsEnabled.value = Boolean(data?.pluginsEnabled)
-      novelFeaturesLoaded.value = true
+      if (featureLoadPromise === request) {
+        novelEnabled.value = Boolean(data?.novelEnabled)
+        pluginsEnabled.value = Boolean(data?.pluginsEnabled)
+        novelFeaturesLoaded.value = true
+      }
       return novelEnabled.value
     })
-    .catch(() => {
-      novelEnabled.value = false
-      pluginsEnabled.value = false
-      novelFeaturesLoaded.value = true
-      return false
-    })
+    .catch(() => novelEnabled.value)
     .finally(() => {
-      featureLoadPromise = null
+      if (featureLoadPromise === request) featureLoadPromise = null
     })
-  return featureLoadPromise
+  featureLoadPromise = request
+  return request
 }
 
 export function resetNovelFeatures() {
