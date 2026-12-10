@@ -277,6 +277,37 @@ async fn series_zip_streams_stored_entries_in_bounded_chunks() {
 }
 
 #[tokio::test]
+async fn series_zip_keeps_both_books_with_the_same_file_name() {
+    let f = Fixture::new(false).await;
+    let nested = f.series.join("imported");
+    fs::create_dir(&nested).unwrap();
+    let second = nested.join("book.cbz");
+    cbz(&second, b"another page");
+    sqlx::query(
+        "INSERT INTO book(id,series_id,library_id,name,path,file_last_modified,number)
+                 VALUES ('second','series','lib','second',?,'2026-01-01',2)",
+    )
+    .bind(second.to_str().unwrap())
+    .execute(&f.state.pools.writer)
+    .await
+    .unwrap();
+
+    let response = f
+        .request("GET", "/api/v1/series/series/file", Value::Null)
+        .await;
+    assert_eq!(response.status(), 200);
+    let bytes = response.into_body().collect().await.unwrap().to_bytes();
+    let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
+    assert_eq!(archive.len(), 2);
+    for (entry_name, file) in [("book.cbz", f.book), ("book (2).cbz", second)] {
+        let mut entry = archive.by_name(entry_name).unwrap();
+        let mut contents = Vec::new();
+        std::io::Read::read_to_end(&mut entry, &mut contents).unwrap();
+        assert_eq!(contents, fs::read(file).unwrap());
+    }
+}
+
+#[tokio::test]
 async fn import_copy_move_and_upgrade_preserve_identity_and_roll_back_on_failure() {
     let f = Fixture::new(true).await;
     f.enable().await;

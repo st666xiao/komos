@@ -9,6 +9,7 @@ use axum::{
 };
 use komga_core::{AuthUser, Role};
 use std::{
+    collections::HashSet,
     fs::File,
     io::{self, BufReader, BufWriter, Write},
     path::Path as FsPath,
@@ -123,6 +124,7 @@ fn write_zip(
     sender: mpsc::Sender<io::Result<Bytes>>,
 ) -> io::Result<()> {
     let mut zip = ZipWriter::new_stream(BufWriter::with_capacity(BUFFER_SIZE, BodyWriter(sender)));
+    let mut entry_names = HashSet::new();
     for (position, path) in books {
         let path = FsPath::new(&path);
         let Some(name) = path.file_name().and_then(|name| name.to_str()) else {
@@ -142,7 +144,11 @@ fn write_zip(
             }
         };
         let name = name.replace('\\', "_");
-        let name = position.map_or_else(|| name.clone(), |position| format!("{position} - {name}"));
+        let name = match position {
+            Some(position) => format!("{position} - {name}"),
+            None => name,
+        };
+        let name = unique_entry_name(name, &mut entry_names);
         zip.start_file(
             name,
             SimpleFileOptions::default()
@@ -154,6 +160,25 @@ fn write_zip(
         io::copy(&mut BufReader::with_capacity(BUFFER_SIZE, file), &mut zip)?;
     }
     zip.finish()?.into_inner().flush()
+}
+
+fn unique_entry_name(name: String, used: &mut HashSet<String>) -> String {
+    if used.insert(name.clone()) {
+        return name;
+    }
+    let stem = FsPath::new(&name)
+        .file_stem()
+        .and_then(|stem| stem.to_str())
+        .unwrap_or(&name);
+    let extension = &name[stem.len()..];
+    let mut number = 2;
+    loop {
+        let candidate = format!("{stem} ({number}){extension}");
+        if used.insert(candidate.clone()) {
+            return candidate;
+        }
+        number += 1;
+    }
 }
 
 struct BodyWriter(mpsc::Sender<io::Result<Bytes>>);
