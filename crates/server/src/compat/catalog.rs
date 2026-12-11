@@ -312,7 +312,6 @@ pub(super) async fn library_rows<'e>(
        'importLocalArtwork',json(CASE WHEN l.import_local_artwork THEN 'true' ELSE 'false' END),
        'importBarcodeIsbn',json(CASE WHEN l.import_barcode_isbn THEN 'true' ELSE 'false' END),
        'scanForceModifiedTime',json(CASE WHEN l.scan_force_modified_time THEN 'true' ELSE 'false' END),
-       'scanRequireMarker',json(CASE WHEN l.scan_require_marker THEN 'true' ELSE 'false' END),
        'scanOnStartup',json(CASE WHEN l.scan_on_startup THEN 'true' ELSE 'false' END),
        'scanCbx',json(CASE WHEN l.scan_cbx THEN 'true' ELSE 'false' END),
        'scanPdf',json(CASE WHEN l.scan_pdf THEN 'true' ELSE 'false' END),

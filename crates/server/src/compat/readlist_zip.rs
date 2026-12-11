@@ -16,6 +16,7 @@ use std::{
 };
 use tokio::sync::mpsc;
 use tokio_stream::wrappers::ReceiverStream;
+use unicode_normalization::UnicodeNormalization;
 use zip::{CompressionMethod, ZipWriter, write::SimpleFileOptions};
 
 const BUFFER_SIZE: usize = 64 * 1024;
@@ -163,7 +164,7 @@ fn write_zip(
 }
 
 fn unique_entry_name(name: String, used: &mut HashSet<String>) -> String {
-    if used.insert(name.clone()) {
+    if used.insert(extraction_name_key(&name)) {
         return name;
     }
     let stem = FsPath::new(&name)
@@ -174,11 +175,16 @@ fn unique_entry_name(name: String, used: &mut HashSet<String>) -> String {
     let mut number = 2;
     loop {
         let candidate = format!("{stem} ({number}){extension}");
-        if used.insert(candidate.clone()) {
+        if used.insert(extraction_name_key(&candidate)) {
             return candidate;
         }
         number += 1;
     }
+}
+
+fn extraction_name_key(name: &str) -> String {
+    // Case-insensitive and Unicode-normalizing filesystems can collapse distinct ZIP entries.
+    name.nfd().flat_map(char::to_uppercase).nfd().collect()
 }
 
 struct BodyWriter(mpsc::Sender<io::Result<Bytes>>);

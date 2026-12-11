@@ -10,7 +10,7 @@ pub mod tree;
 
 pub use catalog::{generated_thumbnail_event, recount_series};
 pub use cover::CoverSource;
-pub use plan::stamp;
+pub use plan::{check_scan_marker, stamp};
 pub use service::{Scanner, save_archive_index};
 
 pub const DEFAULT_DIRECTORY_EXCLUSIONS: &[&str] = &["@eaDir", "#recycle", "@Recycle"];

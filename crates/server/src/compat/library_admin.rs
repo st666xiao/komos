@@ -24,6 +24,8 @@ pub(super) fn routes() -> Router<AppState> {
             "/api/v1/libraries/{id}",
             patch(update).put(update).delete(delete),
         )
+        .route("/api/rr/v1/libraries", post(create_with_marker))
+        .route("/api/rr/v1/libraries/{id}", patch(update_with_marker))
 }
 
 #[derive(Deserialize, Serialize)]
@@ -42,7 +44,6 @@ struct LibraryOptions {
     import_local_artwork: bool,
     import_barcode_isbn: bool,
     scan_force_modified_time: bool,
-    scan_require_marker: bool,
     scan_interval: ScanInterval,
     scan_on_startup: bool,
     scan_cbx: bool,
@@ -98,7 +99,6 @@ impl Default for LibraryOptions {
             import_local_artwork: true,
             import_barcode_isbn: true,
             scan_force_modified_time: false,
-            scan_require_marker: false,
             scan_interval: ScanInterval::Every6h,
             scan_on_startup: false,
             scan_cbx: true,
@@ -126,7 +126,6 @@ impl LibraryOptions {
             || self.scan_pdf != previous.scan_pdf
             || self.scan_epub != previous.scan_epub
             || self.scan_force_modified_time != previous.scan_force_modified_time
-            || self.scan_require_marker != previous.scan_require_marker
             || self.scan_directory_exclusions != previous.scan_directory_exclusions
     }
 
@@ -172,7 +171,12 @@ impl LibraryOptions {
         Ok(())
     }
 
-    async fn save(&self, db: &mut SqliteConnection, id: &str) -> Result<(), ApiError> {
+    async fn save(
+        &self,
+        db: &mut SqliteConnection,
+        id: &str,
+        scan_require_marker: Option<bool>,
+    ) -> Result<(), ApiError> {
         sqlx::query(
             "UPDATE library SET
                 name=?2, root=?3, scan_interval=?4, scan_on_startup=?5, scan_force_modified_time=?6,
@@ -182,7 +186,7 @@ impl LibraryOptions {
                 import_comicinfo_series_append_volume=?19, import_comicinfo_collection=?20,
                 import_comicinfo_readlist=?21, import_local_artwork=?22, import_barcode_isbn=?23,
                 import_epub_book=?24, import_epub_series=?25, import_mylar_series=?26,
-                repair_extensions=?27, convert_to_cbz=?28, scan_require_marker=?29,
+                repair_extensions=?27, convert_to_cbz=?28, scan_require_marker=COALESCE(?29, scan_require_marker),
                 updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')
              WHERE id=?1",
         )
@@ -222,7 +226,7 @@ impl LibraryOptions {
         .bind(self.import_mylar_series)
         .bind(self.repair_extensions)
         .bind(self.convert_to_cbz)
-        .bind(self.scan_require_marker)
+        .bind(scan_require_marker)
         .execute(&mut *db)
         .await
         .map_err(db_error)?;
@@ -262,7 +266,41 @@ async fn create(
     body: Result<Json<LibraryOptions>, JsonRejection>,
 ) -> Result<Json<Value>, ApiError> {
     current.require_admin()?;
-    let Json(mut options) = super::admin_json(body)?;
+    let Json(options) = super::admin_json(body)?;
+    create_library(state, current, options, None).await
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct LibraryOptionsWithMarker {
+    #[serde(flatten)]
+    options: LibraryOptions,
+    #[serde(default)]
+    scan_require_marker: bool,
+}
+
+async fn create_with_marker(
+    State(state): State<AppState>,
+    current: CurrentUser,
+    body: Result<Json<LibraryOptionsWithMarker>, JsonRejection>,
+) -> Result<Json<Value>, ApiError> {
+    current.require_admin()?;
+    let Json(input) = super::admin_json(body)?;
+    create_library(
+        state,
+        current,
+        input.options,
+        Some(input.scan_require_marker),
+    )
+    .await
+}
+
+async fn create_library(
+    state: AppState,
+    current: CurrentUser,
+    mut options: LibraryOptions,
+    scan_require_marker: Option<bool>,
+) -> Result<Json<Value>, ApiError> {
     let id = state.tsid.next_id();
     let mut tx = state
         .pools
@@ -278,14 +316,17 @@ async fn create(
         .execute(&mut *tx)
         .await
         .map_err(db_error)?;
-    options.save(&mut tx, &id).await?;
+    options.save(&mut tx, &id, scan_require_marker).await?;
     enqueue_scan(&mut tx, &id).await?;
-    let result = catalog::library_rows(&mut *tx, &current.user, Some(&id))
+    let mut result = catalog::library_rows(&mut *tx, &current.user, Some(&id))
         .await?
         .pop()
         .ok_or_else(missing)?;
     tx.commit().await.map_err(db_error)?;
     state.events.publish(Event::library(Change::Added, &id));
+    if let Some(required) = scan_require_marker {
+        result["scanRequireMarker"] = required.into();
+    }
     Ok(Json(result))
 }
 
@@ -297,6 +338,32 @@ async fn update(
 ) -> Result<StatusCode, ApiError> {
     current.require_admin()?;
     let Json(patch) = super::admin_json(body)?;
+    update_library(state, current, id, patch, None).await
+}
+
+async fn update_with_marker(
+    State(state): State<AppState>,
+    current: CurrentUser,
+    Path(id): Path<String>,
+    body: Result<Json<serde_json::Map<String, Value>>, JsonRejection>,
+) -> Result<StatusCode, ApiError> {
+    current.require_admin()?;
+    let Json(mut patch) = super::admin_json(body)?;
+    let scan_require_marker = match patch.remove("scanRequireMarker") {
+        Some(Value::Bool(required)) => Some(required),
+        None | Some(Value::Null) => None,
+        _ => return Err(bad_request("Invalid library settings")),
+    };
+    update_library(state, current, id, patch, scan_require_marker).await
+}
+
+async fn update_library(
+    state: AppState,
+    current: CurrentUser,
+    id: String,
+    patch: serde_json::Map<String, Value>,
+    scan_require_marker: Option<bool>,
+) -> Result<StatusCode, ApiError> {
     let mut tx = state
         .pools
         .writer
@@ -327,8 +394,20 @@ async fn update(
     let mut options: LibraryOptions =
         serde_json::from_value(row).map_err(|_| bad_request("Invalid library settings"))?;
     options.validate(&mut tx, &id).await?;
-    options.save(&mut tx, &id).await?;
-    if options.rescans(&previous)
+    let marker_changed = if let Some(required) = scan_require_marker {
+        let previous_marker: bool =
+            sqlx::query_scalar("SELECT scan_require_marker FROM library WHERE id=?")
+                .bind(&id)
+                .fetch_one(&mut *tx)
+                .await
+                .map_err(db_error)?;
+        previous_marker != required
+    } else {
+        false
+    };
+    options.save(&mut tx, &id, scan_require_marker).await?;
+    if marker_changed
+        || options.rescans(&previous)
         || options.hash_pages && !previous.hash_pages
         || options.hash_koreader && !previous.hash_koreader
         || options.repair_extensions && !previous.repair_extensions

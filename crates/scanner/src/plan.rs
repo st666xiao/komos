@@ -657,7 +657,8 @@ fn fingerprint<'a>(items: impl Iterator<Item = (u64, &'a str)>) -> Vec<(u64, &'a
     fingerprint
 }
 
-fn check_scan_marker(root: &Path, required: bool) -> io::Result<()> {
+/// Check the mount marker for a library that has opted in to NAS mount verification.
+pub fn check_scan_marker(root: &Path, required: bool) -> io::Result<()> {
     if required
         && !fs::symlink_metadata(root.join(".komos-library")).is_ok_and(|file| file.is_file())
     {

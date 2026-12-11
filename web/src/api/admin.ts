@@ -47,7 +47,7 @@ export function libraryDetails(id: string, signal?: AbortSignal) {
 }
 
 export function saveLibrary(fields: Partial<ManagedLibrary>, id?: string) {
-  return api<Library | void>(id ? '/api/v1/libraries/' + segment(id) : '/api/v1/libraries', {
+  return api<Library | void>(id ? '/api/rr/v1/libraries/' + segment(id) : '/api/rr/v1/libraries', {
     method: id ? 'PATCH' : 'POST', json: fields,
   })
 }
