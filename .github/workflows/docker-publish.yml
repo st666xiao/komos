@@ -11,6 +11,11 @@ permissions:
 
 env:
   IMAGE: ghcr.io/st666xiao/komos
+  # Docker Hub 可选：在仓库 Settings → Secrets and variables → Actions 里
+  # 配变量 DOCKERHUB_USERNAME 和密钥 DOCKERHUB_TOKEN（Docker Hub 的 Read & Write 访问令牌）才会推；
+  # 没配就只推 GHCR。
+  DOCKERHUB_IMAGE: docker.io/${{ vars.DOCKERHUB_USERNAME }}/komos
+  DOCKERHUB_ENABLED: ${{ vars.DOCKERHUB_USERNAME != '' }}
 
 jobs:
   # 每个架构在原生运行器上构建（QEMU 模拟编 wasmtime/cranelift 会超过 6 小时上限），
@@ -37,6 +42,20 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Log in to Docker Hub
+        if: env.DOCKERHUB_ENABLED == 'true'
+        uses: docker/login-action@v4
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Choose image names
+        id: names
+        run: |
+          if [ "$DOCKERHUB_ENABLED" = "true" ]; then
+            echo "names=$IMAGE,$DOCKERHUB_IMAGE" >> "$GITHUB_OUTPUT"
+          else
+            echo "names=$IMAGE" >> "$GITHUB_OUTPUT"
+          fi
       - name: Prepare image metadata
         id: meta
         uses: docker/metadata-action@v6
@@ -49,7 +68,7 @@ jobs:
           context: .
           platforms: ${{ matrix.platform }}
           labels: ${{ steps.meta.outputs.labels }}
-          outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
+          outputs: type=image,"name=${{ steps.names.outputs.names }}",push-by-digest=true,name-canonical=true,push=true
           build-args: |
             KOMGA_RS_GIT_COMMIT=${{ github.sha }}
             KOMGA_RS_GIT_BRANCH=${{ github.ref_name }}
@@ -81,21 +100,36 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      # Docker Hub 为可选发布目标。启用前需单独授权，并配置对应变量和密钥。
+      - name: Log in to Docker Hub
+        if: env.DOCKERHUB_ENABLED == 'true'
+        uses: docker/login-action@v4
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
       - name: Prepare image metadata
         id: meta
         uses: docker/metadata-action@v6
         with:
-          images: ${{ env.IMAGE }}
+          images: |
+            ${{ env.IMAGE }}
+            name=${{ env.DOCKERHUB_IMAGE }},enable=${{ env.DOCKERHUB_ENABLED == 'true' }}
           flavor: latest=false
           tags: |
             type=ref,event=tag
             type=raw,value=latest,enable=${{ !contains(github.ref_name, '-') }}
       - name: Create multi-arch manifest
         working-directory: ${{ runner.temp }}/digests
+        # 每个仓库各建一份清单，引用的是同一组已推送的摘要
         run: |
-          docker buildx imagetools create \
-            $(jq -cr '.tags | map("-t " + .) | join(" ")' <<< "$DOCKER_METADATA_OUTPUT_JSON") \
-            $(printf "$IMAGE@sha256:%s " *)
+          # 按仓库挑标签；Docker Hub 的名字可能带或不带 docker.io/ 前缀
+          tags() { jq -cr --arg r "$1" '.tags | map(select((split(":")[0]) as $n | $n == $r or ("docker.io/" + $n) == $r)) | map("-t " + .) | join(" ")' <<< "$DOCKER_METADATA_OUTPUT_JSON"; }
+          docker buildx imagetools create $(tags "$IMAGE") $(printf "$IMAGE@sha256:%s " *)
+          if [ "$DOCKERHUB_ENABLED" = "true" ]; then
+            docker buildx imagetools create $(tags "$DOCKERHUB_IMAGE") $(printf "$DOCKERHUB_IMAGE@sha256:%s " *)
+          fi
       - name: Inspect
-        run: docker buildx imagetools inspect "$IMAGE:${{ steps.meta.outputs.version }}"
+        run: |
+          docker buildx imagetools inspect "$IMAGE:${{ steps.meta.outputs.version }}"
+          if [ "$DOCKERHUB_ENABLED" = "true" ]; then
+            docker buildx imagetools inspect "$DOCKERHUB_IMAGE:${{ steps.meta.outputs.version }}"
+          fi
