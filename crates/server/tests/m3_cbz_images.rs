@@ -66,6 +66,8 @@ with zipfile.ZipFile(sys.argv[1], 'w', zipfile.ZIP_DEFLATED) as book:
     let mut cfg = AppConfig::default();
     cfg.database.path = dir.path().join("test.sqlite");
     cfg.storage.cache_dir = dir.path().join("cache");
+    cfg.worker.heavy_permits = 1;
+    cfg.worker.raw_image_permits = 4;
     let pools = DbPools::connect(&cfg.database).await.unwrap();
     let state = AppState::new(cfg, pools);
     for (id, key, roles) in [
@@ -296,7 +298,7 @@ async fn occupy_raw_streams(
     let stamp = FileStamp::observed(&large.metadata().unwrap()).unwrap();
     let source = ImageSource::sidecar(file, stamp, "image/png".into());
     let mut streams = Vec::new();
-    for _ in 0..4 {
+    for _ in 0..state.imaging.raw_image_permits() {
         // An unread stream keeps its permit while its bounded channel fills.
         streams.push(state.imaging.raw(source.clone()).await.unwrap());
     }
@@ -346,7 +348,7 @@ async fn b1_page_returns_retry_after_when_raw_capacity_stays_full() {
 async fn b1_converted_page_times_out_waiting_for_heavy_capacity() {
     let (_dir, state, book, _, _) = fixture().await;
     let gate = state.heavy_gate.clone();
-    let _blocked = gate.semaphore().acquire_many(2).await.unwrap();
+    let _blocked = gate.semaphore().try_acquire().unwrap();
     let router = build_app_router(state);
     let path = format!("/api/rr/v1/books/{book}/pages/1?w=300");
     let response =

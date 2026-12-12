@@ -895,6 +895,79 @@ async fn analyze_book_art_handles_color_gray_white_ad_corrupt_resume_and_rescan(
 }
 
 #[tokio::test]
+async fn analyze_book_art_waits_for_nas_marker_when_the_mountpoint_still_exists() {
+    let dir = tempfile::tempdir().unwrap();
+    let shelf = dir.path().join("shelf");
+    let offline = dir.path().join("offline");
+    let color_png = make_rgb_png(48, 32, [200, 40, 40]);
+    write_cbz(
+        &shelf.join("S1/01.cbz"),
+        &[("01.png", &color_png), ("02.png", &color_png)],
+    );
+    fs::write(shelf.join(".komos-library"), b"").unwrap();
+
+    let state = setup_art_state(dir.path(), |cfg| {
+        cfg.art.window = Some("23:00-06:00".into());
+    })
+    .await;
+    sqlx::query("INSERT INTO library(id,name,root,scan_require_marker) VALUES ('lib','Lib',?,1)")
+        .bind(shelf.to_str().unwrap())
+        .execute(&state.pools.writer)
+        .await
+        .unwrap();
+    state.jobs.request_scan("lib", false).await.unwrap();
+    while state
+        .jobs
+        .run_once(|claim| {
+            let st = state.clone();
+            async move {
+                match claim.task {
+                    Task::AnalyzeBookArt => run_analyze_book_art_at(&st, &claim, (12, 0)).await,
+                    _ => st.execute_job(claim).await,
+                }
+            }
+        })
+        .await
+        .unwrap()
+    {}
+    let available: bool =
+        sqlx::query_scalar("SELECT unavailable_at IS NULL FROM library WHERE id='lib'")
+            .fetch_one(&state.pools.reader)
+            .await
+            .unwrap();
+    assert!(available);
+
+    fs::rename(&shelf, &offline).unwrap();
+    fs::create_dir(&shelf).unwrap();
+    for (restored, expected) in [(false, 0_i64), (true, 1_i64)] {
+        if restored {
+            fs::remove_dir(&shelf).unwrap();
+            fs::rename(&offline, &shelf).unwrap();
+        }
+        state
+            .jobs
+            .enqueue(&Task::AnalyzeBookArt, BACKGROUND_PRIORITY)
+            .await
+            .unwrap();
+        assert!(
+            state
+                .jobs
+                .run_once(|claim| {
+                    let st = state.clone();
+                    async move { run_analyze_book_art_at(&st, &claim, (2, 30)).await }
+                })
+                .await
+                .unwrap()
+        );
+        let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM book_art_scan")
+            .fetch_one(&state.pools.reader)
+            .await
+            .unwrap();
+        assert_eq!(count, expected, "mount restored: {restored}");
+    }
+}
+
+#[tokio::test]
 async fn analyze_book_art_respects_window_shutdown_preemption_and_memory_gate() {
     let dir = tempfile::tempdir().unwrap();
     let shelf = dir.path().join("shelf");

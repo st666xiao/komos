@@ -1,6 +1,6 @@
 import { shallowRef } from 'vue'
 import { api, ApiError } from './client'
-import { loadNovelFeatures, pluginsEnabled } from './novel'
+import { loadNovelFeatures, novelFeaturesLoaded, pluginsEnabled } from './novel'
 import type { SourceChapter } from '../lib/plugins'
 
 const root = '/api/rr/v1'
@@ -208,7 +208,7 @@ export function loadSources(refresh = false): Promise<SourceInfo[]> {
       throw error
     })
     .then(list => {
-      if (!controller.signal.aborted) {
+      if (!controller.signal.aborted && novelFeaturesLoaded.value) {
         sources.value = list
         sourcesLoaded = true
       }

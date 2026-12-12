@@ -33,6 +33,30 @@ async function captureL2b(page: Page, projectName: string, shot: string) {
   })
 }
 
+test('功能开关接口恢复后，在同一会话显示小说和外站入口', async ({ page, server, request }) => {
+  await claimAndSeedNovelUsers(request, server.url)
+  let available = false
+  await page.route('**/api/rr/v1/features', route => available
+    ? route.fulfill({ json: { novelEnabled: true, pluginsEnabled: true } })
+    : route.fulfill({ status: 503, json: {} }))
+  await page.route('**/api/rr/v1/sources', route => route.fulfill({
+    json: [{ id: 'fixture-source', name: '测试外站' }],
+  }))
+
+  await loginViaUi(page, server.url, novelAdminEmail)
+  await expect(page).toHaveURL(server.url + '/')
+  const novelLink = page.locator('a[href="/novel"]:visible').first()
+  const sourcesLink = page.locator('a[href="/sources"]:visible').first()
+  await expect(novelLink).toHaveCount(0)
+  await expect(sourcesLink).toHaveCount(0)
+
+  available = true
+  await page.locator('a[href="/libraries/all"]:visible').first().click()
+  await expect(page).toHaveURL(server.url + '/libraries/all')
+  await expect(novelLink).toBeVisible()
+  await expect(sourcesLink).toBeVisible()
+})
+
 test.describe('小说插件关闭时', () => {
   test.use({
     serverEnv: {

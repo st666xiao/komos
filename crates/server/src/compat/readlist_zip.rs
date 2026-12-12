@@ -9,12 +9,14 @@ use axum::{
 };
 use komga_core::{AuthUser, Role};
 use std::{
+    collections::HashSet,
     fs::File,
     io::{self, BufReader, BufWriter, Write},
     path::Path as FsPath,
 };
 use tokio::sync::mpsc;
 use tokio_stream::wrappers::ReceiverStream;
+use unicode_normalization::UnicodeNormalization;
 use zip::{CompressionMethod, ZipWriter, write::SimpleFileOptions};
 
 const BUFFER_SIZE: usize = 64 * 1024;
@@ -123,6 +125,7 @@ fn write_zip(
     sender: mpsc::Sender<io::Result<Bytes>>,
 ) -> io::Result<()> {
     let mut zip = ZipWriter::new_stream(BufWriter::with_capacity(BUFFER_SIZE, BodyWriter(sender)));
+    let mut entry_names = HashSet::new();
     for (position, path) in books {
         let path = FsPath::new(&path);
         let Some(name) = path.file_name().and_then(|name| name.to_str()) else {
@@ -142,7 +145,11 @@ fn write_zip(
             }
         };
         let name = name.replace('\\', "_");
-        let name = position.map_or_else(|| name.clone(), |position| format!("{position} - {name}"));
+        let name = match position {
+            Some(position) => format!("{position} - {name}"),
+            None => name,
+        };
+        let name = unique_entry_name(name, &mut entry_names);
         zip.start_file(
             name,
             SimpleFileOptions::default()
@@ -154,6 +161,30 @@ fn write_zip(
         io::copy(&mut BufReader::with_capacity(BUFFER_SIZE, file), &mut zip)?;
     }
     zip.finish()?.into_inner().flush()
+}
+
+fn unique_entry_name(name: String, used: &mut HashSet<String>) -> String {
+    if used.insert(extraction_name_key(&name)) {
+        return name;
+    }
+    let stem = FsPath::new(&name)
+        .file_stem()
+        .and_then(|stem| stem.to_str())
+        .unwrap_or(&name);
+    let extension = &name[stem.len()..];
+    let mut number = 2;
+    loop {
+        let candidate = format!("{stem} ({number}){extension}");
+        if used.insert(extraction_name_key(&candidate)) {
+            return candidate;
+        }
+        number += 1;
+    }
+}
+
+fn extraction_name_key(name: &str) -> String {
+    // Case-insensitive and Unicode-normalizing filesystems can collapse distinct ZIP entries.
+    name.nfd().flat_map(char::to_uppercase).nfd().collect()
 }
 
 struct BodyWriter(mpsc::Sender<io::Result<Bytes>>);

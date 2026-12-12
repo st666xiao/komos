@@ -20,6 +20,7 @@ pub(crate) struct Library {
     pub hash_koreader: bool,
     pub import_local_artwork: bool,
     pub parse_filename_metadata: bool,
+    pub scan_require_marker: bool,
     pub(crate) options: ScanOptions,
 }
 
@@ -27,7 +28,8 @@ impl Library {
     pub async fn get(db: &mut SqliteConnection, id: &str) -> sqlx::Result<Option<Self>> {
         let Some(row) = sqlx::query_as::<_, LibrarySettings>(
             "SELECT id,root,hash_files,hash_koreader,import_local_artwork,parse_filename_metadata,
-             scan_cbx,scan_pdf,scan_epub,oneshots_directory,scan_force_modified_time FROM library WHERE id=?",
+             scan_cbx,scan_pdf,scan_epub,oneshots_directory,scan_force_modified_time,scan_require_marker
+             FROM library WHERE id=?",
         )
         .bind(id)
         .fetch_optional(&mut *db)
@@ -48,6 +50,7 @@ impl Library {
             hash_koreader: row.hash_koreader,
             import_local_artwork: row.import_local_artwork,
             parse_filename_metadata: row.parse_filename_metadata,
+            scan_require_marker: row.scan_require_marker,
             options: ScanOptions {
                 scan_cbx: row.scan_cbx,
                 scan_pdf: row.scan_pdf,
@@ -73,6 +76,7 @@ struct LibrarySettings {
     scan_epub: bool,
     oneshots_directory: Option<String>,
     scan_force_modified_time: bool,
+    scan_require_marker: bool,
 }
 
 #[derive(Clone, FromRow)]
@@ -111,7 +115,7 @@ pub(crate) struct SeriesRow {
 }
 
 pub(crate) struct Snapshot {
-    pub roots: HashMap<String, String>,
+    pub roots: HashMap<String, (String, bool)>,
     pub series: Vec<SeriesRow>,
     pub books: Vec<BookRow>,
 }
@@ -133,12 +137,16 @@ impl Snapshot {
         )
         .fetch_all(&mut *tx)
         .await?;
-        let roots: Vec<(String, String)> = sqlx::query_as("SELECT id,root FROM library")
-            .fetch_all(&mut *tx)
-            .await?;
+        let roots: Vec<(String, String, bool)> =
+            sqlx::query_as("SELECT id,root,scan_require_marker FROM library")
+                .fetch_all(&mut *tx)
+                .await?;
         tx.commit().await?;
         Ok(Self {
-            roots: roots.into_iter().collect(),
+            roots: roots
+                .into_iter()
+                .map(|(id, root, marker)| (id, (root, marker)))
+                .collect(),
             series,
             books,
         })

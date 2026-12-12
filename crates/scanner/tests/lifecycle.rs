@@ -419,6 +419,68 @@ async fn inaccessible_root_preserves_ids_and_trash_only_removes_missing_books() 
 }
 
 #[tokio::test]
+async fn missing_nas_marker_preserves_identity_and_progress_until_the_mount_returns() {
+    let dest = tempfile::tempdir().unwrap();
+    let fixture = generate(&dest.path().join("fixture"));
+    let source = dest.path().join("nas");
+    let target = dest.path().join("local");
+    let offline = dest.path().join("offline");
+    fs::create_dir(&source).unwrap();
+    fs::create_dir(&target).unwrap();
+    fs::write(source.join(".komos-library"), b"").unwrap();
+    fs::copy(
+        fixture.join("Series_Complete/Complete.cbz"),
+        source.join("issue.cbz"),
+    )
+    .unwrap();
+    let pools = open(&dest.path().join("scan.sqlite")).await;
+    library(&pools, "nas", &source).await;
+    library(&pools, "local", &target).await;
+    enable_automatic_trash(&pools, "nas").await;
+    sqlx::query("UPDATE library SET scan_require_marker=1 WHERE id='nas'")
+        .execute(&pools.writer)
+        .await
+        .unwrap();
+    scan(&pools, "nas", false).await;
+    let (book, series, revision) = sole_book(&pools).await;
+    sqlx::query("INSERT INTO \"user\"(id,email,password_hash) VALUES ('u','fixture@example.invalid','test')")
+        .execute(&pools.writer).await.unwrap();
+    sqlx::query("INSERT INTO read_progress(user_id,book_id,page) VALUES ('u',?,2)")
+        .bind(&book)
+        .execute(&pools.writer)
+        .await
+        .unwrap();
+
+    fs::rename(&source, &offline).unwrap();
+    fs::create_dir(&source).unwrap();
+    fs::copy(offline.join("issue.cbz"), target.join("copy.cbz")).unwrap();
+    // Scanning a duplicate before detecting the outage must also leave the original ID in place.
+    scan(&pools, "local", false).await;
+    scan(&pools, "nas", false).await;
+    scan(&pools, "local", false).await;
+    let unavailable: bool =
+        sqlx::query_scalar("SELECT unavailable_at IS NOT NULL FROM library WHERE id='nas'")
+            .fetch_one(&pools.reader)
+            .await
+            .unwrap();
+    assert!(unavailable);
+
+    fs::remove_dir(&source).unwrap();
+    fs::rename(&offline, &source).unwrap();
+    scan(&pools, "nas", false).await;
+    let restored: (String, String, i64, bool, i64) = sqlx::query_as(
+        "SELECT b.id,b.series_id,b.archive_revision,l.unavailable_at IS NULL,p.page
+         FROM book b JOIN library l ON l.id=b.library_id
+         JOIN read_progress p ON p.book_id=b.id AND p.user_id='u'
+         WHERE b.library_id='nas' AND b.deleted_at IS NULL",
+    )
+    .fetch_one(&pools.reader)
+    .await
+    .unwrap();
+    assert_eq!(restored, (book, series, revision, true, 2));
+}
+
+#[tokio::test]
 async fn cover_selection_uses_metadata_order_and_read_progress() {
     use komga_scanner::CoverSource;
     let dest = tempfile::tempdir().unwrap();

@@ -169,6 +169,96 @@ async fn both_switches_are_required_for_delete_and_import() {
     }
 }
 
+#[tokio::test]
+async fn scan_marker_setting_is_confined_to_the_komos_library_api() {
+    let f = Fixture::new(false).await;
+    let legacy_url = "/api/v1/libraries/lib";
+    let komos_url = "/api/rr/v1/libraries/lib";
+    let before = json_body(f.request("GET", komos_url, Value::Null).await).await;
+    assert_eq!(before["scanRequireMarker"], false);
+    let legacy = json_body(f.request("GET", legacy_url, Value::Null).await).await;
+    assert!(legacy.get("scanRequireMarker").is_none());
+
+    let response = f
+        .request("PATCH", komos_url, json!({"scanRequireMarker": true}))
+        .await;
+    assert_eq!(response.status(), 204);
+    let response = f
+        .request(
+            "PUT",
+            legacy_url,
+            json!({"name": "Renamed legacy library", "scanRequireMarker": false}),
+        )
+        .await;
+    assert_eq!(response.status(), 204);
+    let after = json_body(f.request("GET", komos_url, Value::Null).await).await;
+    assert_eq!(after["name"], "Renamed legacy library");
+    assert_eq!(after["scanRequireMarker"], true);
+
+    for (url, expected) in [
+        ("/api/v1/libraries", None),
+        ("/api/rr/v1/libraries", Some(&Value::Bool(true))),
+    ] {
+        let list = json_body(f.request("GET", url, Value::Null).await).await;
+        assert_eq!(list[0].get("scanRequireMarker"), expected);
+    }
+
+    assert!(
+        f.state
+            .jobs
+            .run_once(|job| f.state.execute_job(job))
+            .await
+            .unwrap()
+    );
+    let after_scan = json_body(f.request("GET", komos_url, Value::Null).await).await;
+    assert_eq!(after_scan["unavailable"], true);
+
+    let response = f
+        .request("PATCH", komos_url, json!({"scanRequireMarker": false}))
+        .await;
+    assert_eq!(response.status(), 204);
+    let after_disable = json_body(f.request("GET", komos_url, Value::Null).await).await;
+    assert_eq!(after_disable["scanRequireMarker"], false);
+}
+
+#[tokio::test]
+async fn create_library_sets_the_marker_before_the_initial_scan_only_on_the_komos_api() {
+    let f = Fixture::new(false).await;
+    for (route, name, expected) in [
+        ("/api/v1/libraries", "legacy", false),
+        ("/api/rr/v1/libraries", "komos", true),
+    ] {
+        let root = f.dir.path().join(name);
+        fs::create_dir(&root).unwrap();
+        let created = json_body(
+            f.request(
+                "POST",
+                route,
+                json!({"name": name, "root": root, "scanRequireMarker": true}),
+            )
+            .await,
+        )
+        .await;
+        assert_eq!(
+            created.get("scanRequireMarker"),
+            expected.then_some(&Value::Bool(true))
+        );
+        let id = created["id"].as_str().unwrap();
+        let detail_url = format!("/api/rr/v1/libraries/{id}");
+        let detail = json_body(f.request("GET", &detail_url, Value::Null).await).await;
+        assert_eq!(detail["scanRequireMarker"], expected);
+        while f
+            .state
+            .jobs
+            .run_once(|job| f.state.execute_job(job))
+            .await
+            .unwrap()
+        {}
+        let scanned = json_body(f.request("GET", &detail_url, Value::Null).await).await;
+        assert_eq!(scanned["unavailable"], expected);
+    }
+}
+
 #[cfg(unix)]
 #[tokio::test]
 async fn series_deletion_preflights_paths_and_removes_only_recorded_files() {
@@ -274,6 +364,53 @@ async fn series_zip_streams_stored_entries_in_bounded_chunks() {
     assert_eq!(book.name().unwrap(), "book.cbz");
     assert_eq!(book.compression(), zip::CompressionMethod::Stored);
     assert_eq!(book.size(), fs::metadata(&f.book).unwrap().len());
+}
+
+#[tokio::test]
+async fn series_zip_keeps_all_books_when_export_names_collide() {
+    let f = Fixture::new(false).await;
+    let mut books = vec![("book.cbz", f.book.clone())];
+    for (index, (filename, entry_name)) in [
+        ("BOOK (2).CBZ", "BOOK (2).CBZ"),
+        ("book.cbz", "book (3).cbz"),
+        ("Book.cbz", "Book (4).cbz"),
+        ("café.cbz", "café.cbz"),
+        ("cafe\u{301}.cbz", "cafe\u{301} (2).cbz"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let directory = f.series.join(index.to_string());
+        fs::create_dir(&directory).unwrap();
+        let file = directory.join(filename);
+        cbz(&file, &[u8::try_from(index).unwrap()]);
+        let id = format!("extra-{index}");
+        sqlx::query(
+            "INSERT INTO book(id,series_id,library_id,name,path,file_last_modified,number)
+                     VALUES (?1,'series','lib',?1,?2,'2026-01-01',?3)",
+        )
+        .bind(&id)
+        .bind(file.to_str().unwrap())
+        .bind(i64::try_from(index).unwrap() + 2)
+        .execute(&f.state.pools.writer)
+        .await
+        .unwrap();
+        books.push((entry_name, file));
+    }
+
+    let response = f
+        .request("GET", "/api/v1/series/series/file", Value::Null)
+        .await;
+    assert_eq!(response.status(), 200);
+    let bytes = response.into_body().collect().await.unwrap().to_bytes();
+    let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
+    assert_eq!(archive.len(), books.len());
+    for (entry_name, file) in books {
+        let mut entry = archive.by_name(entry_name).unwrap();
+        let mut contents = Vec::new();
+        std::io::Read::read_to_end(&mut entry, &mut contents).unwrap();
+        assert_eq!(contents, fs::read(file).unwrap());
+    }
 }
 
 #[tokio::test]

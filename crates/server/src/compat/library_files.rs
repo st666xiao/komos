@@ -65,6 +65,7 @@ struct LibraryExtra {
     last_scan_at: Option<String>,
     last_scan_status: Option<String>,
     parse_filename_metadata: bool,
+    scan_require_marker: bool,
     rr_kind: String,
     resolved_kind: String,
     kind_evidence: LibraryKindEvidence,
@@ -76,6 +77,7 @@ type LibraryExtraRow = (
     bool,
     Option<String>,
     Option<String>,
+    bool,
     bool,
     String,
     i64,
@@ -91,7 +93,7 @@ async fn load_library_extras(
     let mut rows: Vec<LibraryExtraRow> = Vec::new();
     let sql = if only_id.is_some() {
         "SELECT l.id, l.allow_file_writes, l.last_scan_at, l.last_scan_status,
-                l.parse_filename_metadata, l.rr_kind,
+                l.parse_filename_metadata, l.scan_require_marker, l.rr_kind,
                 COUNT(b.id) AS total_books,
                 COALESCE(SUM(CASE WHEN d.book_id IS NOT NULL AND (d.event IS NOT NULL OR d.groups_json <> '[]') THEN 1 ELSE 0 END), 0) AS matched_books,
                 COALESCE(SUM(CASE WHEN b.id IS NOT NULL AND d.book_id IS NULL THEN 1 ELSE 0 END), 0) AS missing_doujin
@@ -102,7 +104,7 @@ async fn load_library_extras(
          GROUP BY l.id"
     } else {
         "SELECT l.id, l.allow_file_writes, l.last_scan_at, l.last_scan_status,
-                l.parse_filename_metadata, l.rr_kind,
+                l.parse_filename_metadata, l.scan_require_marker, l.rr_kind,
                 COUNT(b.id) AS total_books,
                 COALESCE(SUM(CASE WHEN d.book_id IS NOT NULL AND (d.event IS NOT NULL OR d.groups_json <> '[]') THEN 1 ELSE 0 END), 0) AS matched_books,
                 COALESCE(SUM(CASE WHEN b.id IS NOT NULL AND d.book_id IS NULL THEN 1 ELSE 0 END), 0) AS missing_doujin
@@ -134,6 +136,7 @@ async fn load_library_extras(
         scan_at,
         scan_status,
         parse_filename_meta,
+        scan_require_marker,
         rr_kind,
         total_books,
         mut matched_books,
@@ -193,6 +196,7 @@ async fn load_library_extras(
                 last_scan_at: scan_at,
                 last_scan_status: scan_status,
                 parse_filename_metadata: parse_filename_meta,
+                scan_require_marker,
                 rr_kind,
                 resolved_kind,
                 kind_evidence: LibraryKindEvidence {
@@ -213,6 +217,7 @@ fn apply_library_extra(library: &mut Value, extra: &LibraryExtra) {
     library["lastScanAt"] = extra.last_scan_at.clone().into();
     library["lastScanStatus"] = extra.last_scan_status.clone().into();
     library["parseFilenameMetadata"] = extra.parse_filename_metadata.into();
+    library["scanRequireMarker"] = extra.scan_require_marker.into();
     library["rrKind"] = extra.rr_kind.clone().into();
     library["resolvedKind"] = extra.resolved_kind.clone().into();
     library["scan"] = extra.scan.clone();

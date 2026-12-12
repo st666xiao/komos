@@ -1,5 +1,11 @@
 # 服务配置
 
+## NAS 书库挂载检查
+
+在 NAS 上的书库根目录创建空文件 `.komos-library`，然后在管理页面编辑该书库，在「扫描」中勾选「检查 NAS 挂载标记」。也可在 `POST /api/rr/v1/libraries` 创建书库，或通过 `PATCH /api/rr/v1/libraries/{id}` 更新书库时设置 `scanRequireMarker: true`。Komos 需要能在挂载后看到该文件，只读挂载即可。
+
+标记缺失或无法访问时，扫描会将书库标为不可用并保留现有目录记录和阅读进度。恢复挂载后，下次扫描会恢复可用状态。此设置默认为关闭。
+
 ## 页图排队
 
 `worker.image_queue_wait_ms` 控制页图等待出图许可的最长时间，单位为毫秒，默认 `3000`，范围为 `1` 到 `60000`。环境变量 `KOMGA_RS_IMAGE_QUEUE_WAIT_MS` 可覆盖 TOML 配置。

@@ -1,4 +1,5 @@
 use std::collections::{BTreeSet, HashSet};
+use std::path::Path;
 use std::time::{Duration, Instant};
 
 use axum::{
@@ -9,6 +10,7 @@ use chrono::{Datelike, Local, NaiveDate, Timelike};
 use komga_core::AuthUser;
 use komga_imaging::{ART_MAX_PAGE_BYTES, ImageError};
 use komga_jobs::{BACKGROUND_PRIORITY, Claim, Task, enqueue_in};
+use komga_scanner::check_scan_marker;
 use serde::{Deserialize, Serialize};
 use sqlx::{FromRow, QueryBuilder, Sqlite};
 use tokio::sync::watch;
@@ -124,6 +126,7 @@ struct PendingBookRow {
     file_size: i64,
     file_fingerprint: String,
     was_scanned: bool,
+    marker_root: Option<String>,
 }
 
 #[derive(Debug, FromRow)]
@@ -341,23 +344,31 @@ where
     }
 
     // An unmounted library must not have its books recorded as sampled.
-    let libraries: Vec<(String, String)> =
-        sqlx::query_as("SELECT id, root FROM library WHERE unavailable_at IS NULL")
-            .fetch_all(&state.pools.reader)
-            .await?;
-    let mut reachable = Vec::with_capacity(libraries.len());
-    for (id, root) in libraries {
-        if tokio::fs::try_exists(&root).await.unwrap_or(false) {
-            reachable.push(id);
-        }
-    }
+    let libraries: Vec<(String, String, bool)> = sqlx::query_as(
+        "SELECT id, root, scan_require_marker FROM library WHERE unavailable_at IS NULL",
+    )
+    .fetch_all(&state.pools.reader)
+    .await?;
+    let reachable = tokio::task::spawn_blocking(move || {
+        libraries
+            .into_iter()
+            .filter(|(_, root, require_marker)| {
+                let root = Path::new(root);
+                root.try_exists().unwrap_or(false)
+                    && check_scan_marker(root, *require_marker).is_ok()
+            })
+            .map(|(id, _, _)| id)
+            .collect::<Vec<_>>()
+    })
+    .await?;
     let reachable = serde_json::to_string(&reachable)?;
 
     let mut books: Vec<PendingBookRow> = sqlx::query_as(
         "SELECT b.id,
                 b.file_size,
                 b.file_fingerprint,
-                (bas.book_id IS NOT NULL) AS was_scanned
+                (bas.book_id IS NOT NULL) AS was_scanned,
+                CASE WHEN l.scan_require_marker THEN l.root END AS marker_root
          FROM book b
          JOIN series s ON s.id = b.series_id
          JOIN library l ON l.id = b.library_id
@@ -465,6 +476,14 @@ where
 
         if renderer_unavailable || stop_reason != PauseReason::Continue {
             break;
+        }
+        if let Some(root) = book.marker_root
+            && !tokio::task::spawn_blocking(move || {
+                check_scan_marker(Path::new(&root), true).is_ok()
+            })
+            .await?
+        {
+            continue;
         }
 
         let mut tx = state.pools.writer.begin().await?;
