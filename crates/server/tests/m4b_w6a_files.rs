@@ -369,7 +369,7 @@ async fn series_zip_streams_stored_entries_in_bounded_chunks() {
 #[tokio::test]
 async fn series_zip_keeps_all_books_when_export_names_collide() {
     let f = Fixture::new(false).await;
-    let mut books = vec![("book.cbz", f.book)];
+    let mut books = vec![("book.cbz", f.book.clone())];
     for (index, (filename, entry_name)) in [
         ("BOOK (2).CBZ", "BOOK (2).CBZ"),
         ("book.cbz", "book (3).cbz"),
