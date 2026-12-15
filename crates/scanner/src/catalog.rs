@@ -776,11 +776,14 @@ async fn complete_scan(
     // Reconciliation runs before cleanup. Every other CBZ library gets a complete
     // scan after a book goes missing, so it can claim a move before the source
     // book and its user state are removed.
+    // A different library's scan cannot vouch for a protected source's mount.
+    // Only its own complete, marker-checked scan may purge its books or series.
     let books: Vec<(String, String, String)> = sqlx::query_as(
         "DELETE FROM book WHERE deleted_at IS NOT NULL AND deleted_scan IS NOT NULL
          AND EXISTS (
              SELECT 1 FROM library source WHERE source.id=book.library_id
              AND source.empty_trash_after_scan=1 AND source.unavailable_at IS NULL
+             AND (source.scan_require_marker=0 OR source.id=?)
              AND source.last_scan_incomplete=0
              AND source.last_complete_scan>=book.deleted_scan
          )
@@ -792,6 +795,7 @@ async fn complete_scan(
              AND target.last_complete_scan<=book.deleted_scan
          )) RETURNING id,series_id,library_id",
     )
+    .bind(library_id)
     .fetch_all(&mut *db)
     .await?;
     let series: Vec<(String, String)> = sqlx::query_as(
@@ -800,9 +804,11 @@ async fn complete_scan(
          AND EXISTS (
              SELECT 1 FROM library source WHERE source.id=series.library_id
              AND source.empty_trash_after_scan=1 AND source.unavailable_at IS NULL
+             AND (source.scan_require_marker=0 OR source.id=?)
              AND source.last_scan_incomplete=0
          ) RETURNING id,library_id",
     )
+    .bind(library_id)
     .fetch_all(&mut *db)
     .await?;
     purge_events(db, &books, &series).await

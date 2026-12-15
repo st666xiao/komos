@@ -281,6 +281,103 @@ async fn whole_series_move_keeps_the_ids_of_distinguishable_duplicate_books() {
 }
 
 #[tokio::test]
+async fn protected_trash_waits_for_its_own_verified_scan_after_another_library_finishes() {
+    let dest = tempfile::tempdir().unwrap();
+    let nas = dest.path().join("nas");
+    let other = dest.path().join("other");
+    let marker = nas.join(".komos-library");
+    let path = nas.join("issue.cbz");
+    let contents = b"fictional broken archive";
+    fs::create_dir(&nas).unwrap();
+    fs::create_dir(&other).unwrap();
+    fs::write(&marker, b"").unwrap();
+    fs::write(&path, contents).unwrap();
+    let db = dest.path().join("scan.sqlite");
+    let pools = open(&db).await;
+    library(&pools, "nas", &nas).await;
+    library(&pools, "other", &other).await;
+    enable_automatic_trash(&pools, "nas").await;
+    sqlx::query("UPDATE library SET scan_require_marker=1 WHERE id='nas'")
+        .execute(&pools.writer)
+        .await
+        .unwrap();
+    scan(&pools, "nas", false).await;
+    let (book, series, _) = sole_book(&pools).await;
+    sqlx::query(
+        "INSERT INTO \"user\"(id,email,password_hash) VALUES ('u','reader@example.invalid','test')",
+    )
+    .execute(&pools.writer)
+    .await
+    .unwrap();
+    sqlx::query("INSERT INTO read_progress(user_id,book_id,page) VALUES ('u',?,7)")
+        .bind(&book)
+        .execute(&pools.writer)
+        .await
+        .unwrap();
+    sqlx::query("INSERT INTO user_book_state(user_id,book_id,favorite) VALUES ('u',?,1)")
+        .bind(&book)
+        .execute(&pools.writer)
+        .await
+        .unwrap();
+
+    // The book is in trash, waiting for a possible cross-library move.
+    fs::remove_file(&path).unwrap();
+    scan(&pools, "nas", false).await;
+    assert_eq!(book_in_trash(&pools, &book).await, Some(true));
+    // An empty series can also be waiting in trash, with no book left to protect it.
+    sqlx::query(
+        "INSERT INTO series(id,library_id,name,path,file_last_modified,deleted_at)
+         VALUES ('empty','nas','empty','empty','old','old')",
+    )
+    .execute(&pools.writer)
+    .await
+    .unwrap();
+    pools.close().await;
+    fs::remove_file(&marker).unwrap();
+    let pools = open(&db).await;
+    // No NAS scan has yet noticed the outage. The last stored status is still success.
+    scan(&pools, "other", false).await;
+    assert_eq!(book_in_trash(&pools, &book).await, Some(true));
+    let empty_series = "SELECT EXISTS(SELECT 1 FROM series WHERE id='empty')";
+    assert!(
+        sqlx::query_scalar::<_, bool>(empty_series)
+            .fetch_one(&pools.reader)
+            .await
+            .unwrap()
+    );
+    scan(&pools, "nas", true).await;
+    assert_eq!(book_in_trash(&pools, &book).await, Some(true));
+
+    fs::write(&path, contents).unwrap();
+    fs::write(&marker, b"").unwrap();
+    scan(&pools, "nas", false).await;
+    assert!(
+        !sqlx::query_scalar::<_, bool>(empty_series)
+            .fetch_one(&pools.reader)
+            .await
+            .unwrap()
+    );
+    let restored: (String, String, i64, bool) = sqlx::query_as(
+        "SELECT b.id,b.series_id,p.page,s.favorite FROM book b
+         JOIN read_progress p ON p.book_id=b.id AND p.user_id='u'
+         JOIN user_book_state s ON s.book_id=b.id AND s.user_id='u'
+         WHERE b.library_id='nas' AND b.deleted_at IS NULL",
+    )
+    .fetch_one(&pools.reader)
+    .await
+    .unwrap();
+    assert_eq!(restored, (book.clone(), series, 7, true));
+
+    // A genuine removal is still cleaned up once both libraries have reconciled.
+    fs::remove_file(&path).unwrap();
+    scan(&pools, "nas", false).await;
+    scan(&pools, "other", false).await;
+    assert_eq!(book_in_trash(&pools, &book).await, Some(true));
+    scan(&pools, "nas", false).await;
+    assert_eq!(book_in_trash(&pools, &book).await, None);
+}
+
+#[tokio::test]
 async fn automatic_trash_waits_for_an_available_destination_then_removes_unclaimed_books() {
     let dest = tempfile::tempdir().unwrap();
     let root_a = dest.path().join("root-a");
