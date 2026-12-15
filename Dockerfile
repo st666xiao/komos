@@ -4,8 +4,12 @@ FROM node:22-bookworm-slim AS web-builder
 WORKDIR /build/web
 COPY web/package.json web/package-lock.json* web/tsconfig.json web/vite.config.ts web/index.html ./
 COPY web/src ./src
+COPY web/public ./public
 RUN npm ci --no-audit --no-fund 2>/dev/null || npm install --no-audit --no-fund
-RUN npm run build
+# The SPA fallback can return index.html with HTTP 200 for a missing file.
+RUN npm run build && \
+    (cd public && find . -type f -exec sha256sum {} +) > public.sha256 && \
+    (cd dist && sha256sum --check ../public.sha256)
 
 FROM rust:1-bookworm AS rust-builder
 WORKDIR /build
