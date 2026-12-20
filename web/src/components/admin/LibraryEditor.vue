@@ -35,6 +35,7 @@ const intervals = {
 const draft = ref<ManagedLibrary>(props.library ? { ...props.library } : {
   id: '', name: '', root: '', unavailable: false, allowFileWrites: false, lastScanAt: null, lastScanStatus: null, seriesCover: 'FIRST',
   scanCbx: true, scanPdf: true, scanEpub: true, hashPages: false, hashKoreader: false, scanOnStartup: false,
+  scanRequireMarker: false, emptyTrashAfterScan: false,
   scanInterval: 'EVERY_6H', oneshotsDirectory: null, importComicInfoBook: true, importComicInfoSeries: true,
   importComicInfoCollection: true, importComicInfoReadList: true, importComicInfoSeriesAppendVolume: true,
   importEpubBook: true, importEpubSeries: true, importMylarSeries: true, importBarcodeIsbn: true,
@@ -61,6 +62,8 @@ const confirmDeletion = ref(false)
 const confirmation = ref('')
 const gate = computed(() => writesUnavailable(settings.value?.allowFileWrites))
 let storedWrites = props.library?.allowFileWrites
+let storedMarker = props.library?.scanRequireMarker
+let storedAutoTrash = props.library?.emptyTrashAfterScan
 let storedKind: LibraryKind = props.library?.rrKind ?? 'auto'
 
 async function save() {
@@ -73,12 +76,28 @@ async function save() {
     error.value = t('adminLibraryRequired')
     return
   }
+  // Validate destructive changes before any settings or file-write requests.
+  if (fields.emptyTrashAfterScan && (!storedAutoTrash || !fields.scanRequireMarker)) {
+    const warning = fields.scanRequireMarker ? 'adminAutoTrashConfirm' : 'adminAutoTrashUnprotected'
+    if (!window.confirm(t(warning, { name: fields.name.trim() }))) {
+      tab.value = 'scan'
+      return
+    }
+  }
   busy.value = true
   error.value = ''
   try {
     if (id && storedWrites && !allowFileWrites) {
       await setLibraryWrites(id, false)
       storedWrites = false
+    }
+    if (id) {
+      // Omit untouched settings. A lost PATCH response leaves submitted values
+      // unknown, so even reverting to the original value must send it on retry.
+      if (fields.scanRequireMarker === storedMarker) delete fields.scanRequireMarker
+      else storedMarker = undefined
+      if (fields.emptyTrashAfterScan === storedAutoTrash) delete fields.emptyTrashAfterScan
+      else storedAutoTrash = undefined
     }
     const saved = await saveLibrary({
       ...fields,
@@ -87,6 +106,8 @@ async function save() {
       oneshotsDirectory: fields.oneshotsDirectory?.trim() || null,
       scanDirectoryExclusions: scanExclusions.value.split(/\r?\n/).filter(line => line.trim()),
     }, id || undefined)
+    storedMarker = fields.scanRequireMarker ?? storedMarker
+    storedAutoTrash = fields.emptyTrashAfterScan ?? storedAutoTrash
     const targetId = id || (saved && typeof saved === 'object' && 'id' in saved ? saved.id : '')
     if (targetId && libraryKind.value !== storedKind) {
       await setLibraryKind(targetId, libraryKind.value)
@@ -146,6 +167,13 @@ async function remove() {
               <input v-model="draft.scanRequireMarker" type="checkbox" aria-describedby="scan-marker-help"><span>{{ t('adminScanRequireMarker') }}</span>
             </label>
             <p id="scan-marker-help" class="admin-meta">{{ t('adminScanMarkerHelp') }}</p>
+            <label class="admin-check">
+              <input v-model="draft.emptyTrashAfterScan" type="checkbox" aria-describedby="auto-trash-help"><span>{{ t('adminAutoTrash') }}</span>
+            </label>
+            <p id="auto-trash-help" class="admin-meta">{{ t('adminAutoTrashHelp') }}</p>
+            <p v-if="draft.emptyTrashAfterScan && !draft.scanRequireMarker" class="admin-meta bad">
+              {{ t('adminAutoTrashRisk') }}
+            </p>
             <label class="admin-field">{{ t('adminScanInterval') }}<select v-model="draft.scanInterval">
               <option v-for="(label, value) in intervals" :value="value" :key="value">{{ t(label) }}</option>
             </select></label>

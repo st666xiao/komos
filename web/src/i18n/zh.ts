@@ -1908,6 +1908,11 @@ export const zh = {
   adminScanForceModifiedTime: '强制检查修改时间',
   adminScanRequireMarker: '检查 NAS 挂载标记',
   adminScanMarkerHelp: '先在 NAS 上的书库根目录创建空文件 .komos-library。启用后，缺少该文件时会暂停此书库的扫描。',
+  adminAutoTrash: '扫描后自动清空回收站',
+  adminAutoTrashHelp: '清理时会永久移除符合条件的书目记录、阅读进度和收藏。此操作不会删除原始文件。',
+  adminAutoTrashRisk: '已开启自动清理，未检查挂载标记。NAS 离线时，空目录可能被当成书籍已移除。',
+  adminAutoTrashConfirm: '要为「{name}」开启自动清理并扫描吗？清理后无法从回收站恢复书目、阅读进度和收藏。',
+  adminAutoTrashUnprotected: '「{name}」已选择自动清理，但未开启挂载检查。如果挂载丢失后目录为空，可能永久丢失书目、阅读进度和收藏。确认目录正常并保存扫描吗？',
 } as const
 
 export const zhErrors: Readonly<Record<string, string>> = {

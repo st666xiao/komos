@@ -73,6 +73,7 @@ test('书库编辑器保存 NAS 挂载标记设置', async ({ page, server }) =>
   await page.getByRole('button', { name: '扫描', exact: true }).click()
   const marker = page.getByRole('checkbox', { name: '检查 NAS 挂载标记' })
   await expect(marker).not.toBeChecked()
+  await expect(page.getByRole('checkbox', { name: '扫描后自动清空回收站' })).not.toBeChecked()
   await marker.check()
   await page.getByRole('button', { name: '保存并扫描' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -81,6 +82,65 @@ test('书库编辑器保存 NAS 挂载标记设置', async ({ page, server }) =>
   await page.getByRole('button', { name: 'NAS 测试书库', exact: true }).click()
   await page.getByRole('button', { name: '扫描', exact: true }).click()
   await expect(marker).toBeChecked()
+})
+
+test('旧库自动清理可见，取消风险确认不发起写入，关闭后保存', async ({ page, request, server }) => {
+  const headers = credentials(adminEmail)
+  const added = await request.post(server.url + '/api/v1/libraries', {
+    headers, data: { name: '导入的书库', root: server.shelf, emptyTrashAfterScan: true },
+  })
+  expect(added.ok()).toBe(true)
+  const { id } = await added.json()
+  await page.goto(server.url + '/admin/libraries')
+  await signIn(page, adminEmail)
+  await expect(page.getByText(/已开启自动清理，未检查挂载标记/)).toBeVisible()
+  await page.getByRole('button', { name: '导入的书库', exact: true }).click()
+  const writes: string[] = []
+  page.on('request', req => {
+    if (req.method() !== 'GET' && req.url().includes('/libraries/' + id)) writes.push(req.url())
+  })
+  const save = page.getByRole('button', { name: '保存并扫描' })
+  const warning = page.waitForEvent('dialog')
+  page.once('dialog', dialog => dialog.dismiss())
+  await save.click()
+  expect((await warning).message()).toContain('可能永久丢失')
+  const autoTrash = page.getByRole('checkbox', { name: '扫描后自动清空回收站' })
+  await expect(autoTrash).toBeChecked()
+  expect(writes).toEqual([])
+  await autoTrash.uncheck()
+  await save.click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  const saved = await request.get(server.url + '/api/rr/v1/libraries/' + id, { headers })
+  expect(await saved.json()).toMatchObject({ emptyTrashAfterScan: false, scanRequireMarker: false })
+})
+
+test('设置已保存但扫描失败时，重试可撤销刚开启的自动清理', async ({ page, request, server }) => {
+  const headers = credentials(adminEmail)
+  await writeFile(join(server.shelf, '.komos-library'), '')
+  const added = await request.post(server.url + '/api/rr/v1/libraries', {
+    headers, data: { name: '重试测试库', root: server.shelf, scanRequireMarker: true },
+  })
+  expect(added.ok()).toBe(true)
+  const { id } = await added.json()
+  const settingsUrl = server.url + '/api/rr/v1/libraries/' + id
+  await page.goto(server.url + '/admin/libraries')
+  await signIn(page, adminEmail)
+  await page.getByRole('button', { name: '重试测试库', exact: true }).click()
+  await page.getByRole('button', { name: '扫描', exact: true }).click()
+  const autoTrash = page.getByRole('checkbox', { name: '扫描后自动清空回收站' })
+  const save = page.getByRole('button', { name: '保存并扫描' })
+  await autoTrash.check()
+  await page.route('**/api/v1/libraries/' + id + '/scan', route => route.fulfill({ status: 503 }), { times: 1 })
+  page.once('dialog', dialog => dialog.accept())
+  await save.click()
+  await expect(page.getByRole('dialog').getByRole('alert')).toBeVisible()
+  expect(await (await request.get(settingsUrl, { headers })).json()).toMatchObject({ emptyTrashAfterScan: true })
+  await autoTrash.uncheck()
+  await save.click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  expect(await (await request.get(settingsUrl, { headers })).json()).toMatchObject({
+    emptyTrashAfterScan: false, scanRequireMarker: true,
+  })
 })
 
 test('值班台、书库、用户限制、重复页、导入、任务及设置', async ({ page, request, server }, info) => {

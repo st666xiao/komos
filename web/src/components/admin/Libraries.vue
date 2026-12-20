@@ -83,6 +83,7 @@ async function saved(scanned: string | null) {
         <tr :class="{ 'has-scan': row.scan }">
           <td><button class="admin-link admin-name" @click="editor = row">{{ row.name }}</button>
             <small v-if="row.unavailable" class="admin-meta bad">{{ t('adminUnavailable') }}</small>
+            <small v-if="row.emptyTrashAfterScan && !row.scanRequireMarker" class="admin-meta bad">{{ t('adminAutoTrashRisk') }}</small>
             <small v-if="!row.scan" class="admin-meta admin-scan-line">
               <span>{{ row.lastScanAt ? t('adminLastScan', { time: formatDate(row.lastScanAt, true) }) : t('adminNeverScanned') }}</span>
               <span v-if="row.lastScanStatus === 'INCOMPLETE'" class="admin-badge warn">{{ t('adminScanIncomplete') }}</span>
