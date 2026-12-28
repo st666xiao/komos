@@ -162,12 +162,10 @@ async fn read(
         .filter(|saved| !saved.href.is_empty() && !saved.kind.is_empty())
         .and_then(|saved| saved.locations)
         .and_then(|locations| locations.total_progression)
-        .unwrap_or_else(|| {
-            if book.pages > 0 {
-                page as f32 / book.pages as f32
-            } else {
-                0.0
-            }
+        .unwrap_or(if book.pages > 0 {
+            page as f32 / book.pages as f32
+        } else {
+            0.0
         });
     Ok(json_response(
         &headers,

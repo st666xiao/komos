@@ -1,5 +1,6 @@
 mod admin_checkup;
 pub mod auth;
+pub mod backup;
 mod compat;
 mod doujin;
 pub mod error;

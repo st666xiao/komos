@@ -1,0 +1,12 @@
+# cargo audit（.github/workflows/audit.yml 每周跑一次）的忽略清单。
+# 每条都写明为什么现在不修；能升级时删掉对应的行。
+[advisories]
+ignore = [
+    # SQLite CVE-2026-119375：打开别人伪造的数据库文件和 -wal 文件时，可能读到进程里的残留内存。
+    # Komos 只打开自己数据目录里的库，以及管理员亲手选来导入的 Komga 库。
+    # 修复版要等 sqlx 升到 0.9（不兼容的大版本）。
+    "RUSTSEC-2026-0459",
+    # rsa 0.9.10 只是 sqlx-mysql 写在 Cargo.lock 里的可选依赖，Komos 只编译 SQLite，不会编进程序。
+    # 登录用的 jsonwebtoken 已经换成修好的 rsa 0.10。
+    "RUSTSEC-2023-0071",
+]

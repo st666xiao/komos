@@ -30,6 +30,37 @@ pub struct AppConfig {
     pub novel: NovelConfig,
     pub art: ArtConfig,
     pub plugins: PluginsConfig,
+    pub backup: BackupConfig,
+}
+
+/// Periodic online snapshots of the SQLite database (`VACUUM INTO`).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct BackupConfig {
+    pub enabled: bool,
+    /// Minimum hours between two snapshots.
+    pub interval_hours: u32,
+    /// Number of snapshots kept; older ones are deleted after a new one succeeds.
+    pub keep: u32,
+    /// Where snapshots go. Unset means `<storage.data_dir>/backups`.
+    pub dir: Option<PathBuf>,
+}
+
+impl Default for BackupConfig {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            interval_hours: 24,
+            keep: 7,
+            dir: None,
+        }
+    }
+}
+
+impl BackupConfig {
+    pub fn resolved_dir(&self, data_dir: &Path) -> PathBuf {
+        self.dir.clone().unwrap_or_else(|| data_dir.join("backups"))
+    }
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -834,6 +865,19 @@ impl AppConfig {
             let trimmed = v.trim();
             self.art.window = (!trimmed.is_empty()).then(|| trimmed.to_owned());
         }
+        if let Ok(v) = std::env::var("KOMGA_RS_BACKUP_ENABLED") {
+            self.backup.enabled = parse_bool(&v)?;
+        }
+        if let Ok(v) = std::env::var("KOMGA_RS_BACKUP_INTERVAL_HOURS") {
+            self.backup.interval_hours = parse_env("KOMGA_RS_BACKUP_INTERVAL_HOURS", &v)?;
+        }
+        if let Ok(v) = std::env::var("KOMGA_RS_BACKUP_KEEP") {
+            self.backup.keep = parse_env("KOMGA_RS_BACKUP_KEEP", &v)?;
+        }
+        if let Ok(v) = std::env::var("KOMGA_RS_BACKUP_DIR") {
+            let trimmed = v.trim();
+            self.backup.dir = (!trimmed.is_empty()).then(|| PathBuf::from(trimmed));
+        }
         Ok(())
     }
 
@@ -1007,6 +1051,14 @@ impl AppConfig {
         }
         if let Err(err) = self.art.parsed_window() {
             return Err(AppError::Config(err));
+        }
+        if !(1..=720).contains(&self.backup.interval_hours) {
+            return Err(AppError::Config(
+                "backup.interval_hours must be in 1..=720".into(),
+            ));
+        }
+        if !(1..=365).contains(&self.backup.keep) {
+            return Err(AppError::Config("backup.keep must be in 1..=365".into()));
         }
         Ok(())
     }
@@ -1376,5 +1428,68 @@ window = "23:00-06:30"
         assert_eq!(env_cfg.art.duty_percent, 50);
         assert_eq!(env_cfg.art.window.as_deref(), Some("01:00-07:00"));
         assert!(env_cfg.validate().is_ok());
+    }
+
+    #[tokio::test]
+    async fn backup_config_defaults_toml_env_and_bounds() {
+        let _guard = ENV_LOCK.lock().await;
+        let def = AppConfig::default();
+        assert!(def.backup.enabled);
+        assert_eq!(def.backup.interval_hours, 24);
+        assert_eq!(def.backup.keep, 7);
+        assert_eq!(
+            def.backup.resolved_dir(Path::new("/data")),
+            PathBuf::from("/data/backups")
+        );
+        assert!(def.validate().is_ok());
+
+        let custom: AppConfig = toml::from_str(
+            r#"
+[backup]
+enabled = false
+interval_hours = 6
+keep = 30
+dir = "/mnt/backup/komos"
+"#,
+        )
+        .unwrap();
+        assert!(!custom.backup.enabled);
+        assert_eq!(custom.backup.interval_hours, 6);
+        assert_eq!(custom.backup.keep, 30);
+        assert_eq!(
+            custom.backup.resolved_dir(Path::new("/data")),
+            PathBuf::from("/mnt/backup/komos")
+        );
+        assert!(custom.validate().is_ok());
+
+        for (interval_hours, keep) in [(0, 7), (721, 7), (24, 0), (24, 366)] {
+            let mut bad = AppConfig::default();
+            bad.backup.interval_hours = interval_hours;
+            bad.backup.keep = keep;
+            assert!(
+                bad.validate().is_err(),
+                "expected invalid backup: interval {interval_hours}, keep {keep}"
+            );
+        }
+
+        unsafe {
+            std::env::set_var("KOMGA_RS_BACKUP_ENABLED", "false");
+            std::env::set_var("KOMGA_RS_BACKUP_INTERVAL_HOURS", "12");
+            std::env::set_var("KOMGA_RS_BACKUP_KEEP", "3");
+            std::env::set_var("KOMGA_RS_BACKUP_DIR", " /backups ");
+        }
+        let mut env_cfg = AppConfig::default();
+        let res = env_cfg.apply_env();
+        unsafe {
+            std::env::remove_var("KOMGA_RS_BACKUP_ENABLED");
+            std::env::remove_var("KOMGA_RS_BACKUP_INTERVAL_HOURS");
+            std::env::remove_var("KOMGA_RS_BACKUP_KEEP");
+            std::env::remove_var("KOMGA_RS_BACKUP_DIR");
+        }
+        res.unwrap();
+        assert!(!env_cfg.backup.enabled);
+        assert_eq!(env_cfg.backup.interval_hours, 12);
+        assert_eq!(env_cfg.backup.keep, 3);
+        assert_eq!(env_cfg.backup.dir, Some(PathBuf::from("/backups")));
     }
 }

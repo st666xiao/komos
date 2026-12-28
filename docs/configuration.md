@@ -124,3 +124,33 @@ enabled = true
 duty_percent = 30
 window = "01:00-07:00"
 ```
+
+## 数据库自动备份
+
+`[backup]` 让服务定期给 SQLite 数据库拍一份快照，默认开启：启动 10 分钟后检查一次，之后每小时检查一次，距离上一份超过 `interval_hours` 就新拍一份。快照用 SQLite 的 `VACUUM INTO` 在只读连接上生成，拍的过程中扫描、阅读进度照常写入。新快照写好并落盘后，才删除多出来的旧快照。
+
+| 配置项 | 默认值 | 环境变量 | 说明 |
+|---|---|---|---|
+| `backup.enabled` | `true` | `KOMGA_RS_BACKUP_ENABLED` | 是否定期备份 |
+| `backup.interval_hours` | `24`（范围 `1`–`720`） | `KOMGA_RS_BACKUP_INTERVAL_HOURS` | 两份快照之间至少隔多少小时 |
+| `backup.keep` | `7`（范围 `1`–`365`） | `KOMGA_RS_BACKUP_KEEP` | 保留几份，更早的自动删除 |
+| `backup.dir` | `<storage.data_dir>/backups` | `KOMGA_RS_BACKUP_DIR` | 快照存放目录 |
+
+```toml
+[backup]
+enabled = true
+interval_hours = 24
+keep = 7
+dir = "/backups"
+```
+
+快照文件名是 `komos-db-<UTC 时间>.sqlite`，例如 `komos-db-20261221T030000Z.sqlite`。目录里其他文件不会被删除，可以放手动备份。
+
+默认目录和数据库在同一块盘上，只能防误操作、升级出错和数据库损坏，防不了坏盘。要防坏盘，把 `backup.dir` 挂到另一块盘或另一个卷上，或者让 NAS 自带的备份工具（如群晖 Hyper Backup）一并备份这个目录。
+
+还原步骤：
+
+1. 停止服务。
+2. 把数据库旁边的 `-wal`、`-shm` 文件移走。
+3. 用要还原的快照覆盖数据库文件（默认是 `<storage.data_dir>/komga-rs.sqlite`，以 `database.path` 为准）。
+4. 启动服务。快照之后产生的阅读进度和书库改动会丢失。

@@ -4,6 +4,11 @@ import { chmod, copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promise
 import { dirname, join } from 'node:path'
 import { repo, test } from './server'
 
+// These tests wait for the job queue to drain after a scan. Cover-art analysis
+// runs at a 30% duty cycle by default and takes over a minute in a debug build,
+// so leave it off here; home-art.spec.ts covers it.
+test.use({ serverEnv: { KOMGA_RS_ART_ENABLED: 'false' } })
+
 const adminEmail = 'duty@example.test'
 const readerEmail = 'restricted@example.test'
 const password = 'Synthetic-admin-42'

@@ -14,8 +14,8 @@ pub use worker::{
 };
 
 pub use config::{
-    AppConfig, ArtConfig, ArtWindow, AuthConfig, DatabaseConfig, LogConfig, ServerConfig,
-    StorageConfig,
+    AppConfig, ArtConfig, ArtWindow, AuthConfig, BackupConfig, DatabaseConfig, LogConfig,
+    ServerConfig, StorageConfig,
 };
 pub use error::{AppError, AppResult};
 pub use model::{AuthUser, Role, UserSummary};

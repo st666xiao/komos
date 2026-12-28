@@ -39,6 +39,7 @@ The library in these screenshots is demo data. Covers, pages, titles, authors, a
 - **Metadata** · Import ComicInfo.xml, edit and search metadata, and organize collections and read lists.
 - **Users and permissions** · Multiple users, administrator and regular roles, library access controls, and content restrictions. Supports session login, HTTP Basic, API keys, and OAuth2/OIDC.
 - **Compatible interfaces** · REST v1/v2/v3, SSE, OPDS 1.2/2, Kobo sync, and KOReader reading-progress sync.
+- **Automatic backups** · The database is backed up every day, and the last 7 copies are kept by default.
 - **Plugins** · WebAssembly plugins, disabled by default.
 - **Web novels** · Compatible with Legado book sources.
 - **External metadata** · Integrates with a separately run collector service. The reference implementation is provided as is. [contrib/collector/](contrib/collector/)
@@ -49,9 +50,19 @@ The Komga extension for Mihon/Tachiyomi can use the Komga REST API. OPDS readers
 
 TODO(确认) Verify Komf and Komelia end to end before listing supported versions and operations.
 
+## What's next
+
+These features are already built and will come out one version at a time.
+
+- **v0.1.5** · Search across Simplified, Traditional and Japanese forms, pinch to zoom on phones, and doujinshi details filled in automatically.
+- **v0.1.6** · Your place shown on covers, and one line per unfinished book with a button to continue.
+- **v0.2.1** · Tidier book walls and home page, with large covers by default on phones and tablets.
+- **v0.2.2** · Read a folder of pictures as a book.
+- **v0.2.3** · Explore for doujinshi libraries: swipe through one cover at a time to pick your next book.
+
 ## Docker deployment
 
-Images are published at `ghcr.io/st666xiao/komos`, with the same images on Docker Hub as `st666xiao/komos`, for `linux/amd64` and `linux/arm64`. `latest` follows the newest stable release; pin a version such as `ghcr.io/st666xiao/komos:v0.1.3` if you prefer. To build your own instead, run these two lines from the repository root and the examples below will use the local image.
+Images are published at `ghcr.io/st666xiao/komos`, with the same images on Docker Hub as `st666xiao/komos`, for `linux/amd64` and `linux/arm64`. `latest` follows the newest stable release; pin a version such as `ghcr.io/st666xiao/komos:v0.1.4` if you prefer. To build your own instead, run these two lines from the repository root and the examples below will use the local image.
 
 ```sh
 docker build -t komos .
@@ -119,6 +130,14 @@ image_queue_wait_ms = 3000
 ```
 
 The default profile is `auto`. Other options are `low`, `balanced`, and `high`. The default `memory_target_mb = 0` selects a target based on the profile. An explicit target must be at least 256 MiB. The memory target tunes concurrency and caches. Set any hard memory limit in the container runtime. Both `worker.heavy_permits` and `worker.raw_image_permits` default to `0` for automatic sizing. Set `KOMGA_RS_RESOURCE_PROFILE` or `KOMGA_RS_MEMORY_TARGET_MB` to override the resource settings.
+
+### Automatic database backups
+
+On by default. Every 24 hours the server backs up the database to `backups` under the data directory (`/data/backups` in Docker) and keeps the last 7 copies, which take roughly seven times the size of the database. Backups contain the database, not your comic files.
+
+![One database backup every 24 hours, the last 7 kept](docs/images/backup.en.png)
+
+Set `KOMGA_RS_BACKUP_DIR` to use another directory, or `KOMGA_RS_BACKUP_ENABLED=false` to turn backups off. The [configuration reference](docs/configuration.md) (in Chinese) covers the interval, the number of copies and how to restore one. By default backups sit on the same disk as the data and won't survive a disk failure, so keep another copy of anything important elsewhere.
 
 ### Plugins
 

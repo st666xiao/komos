@@ -1,0 +1,57 @@
+name: Dependency audit
+
+'on':
+  push:
+    paths:
+      - Cargo.lock
+      - web/package-lock.json
+      - .github/workflows/audit.yml
+  pull_request:
+    paths:
+      - Cargo.lock
+      - web/package-lock.json
+  schedule:
+    # 每周一 02:00 UTC 跑一次：依赖没变时，也能发现新公布的漏洞
+    - cron: '0 2 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rust:
+    name: Rust advisories
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-audit
+      - name: cargo audit
+        # 按 Cargo.lock 查 RustSec 漏洞库。只有已知漏洞会让它失败；
+        # 「不再维护」「已撤回」这类提示只打印，不失败。
+        run: cargo audit
+
+  web:
+    name: npm advisories
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: npm audit (runtime)
+        # 打进镜像、到浏览器里运行的依赖：中危及以上就失败
+        run: npm audit --omit=dev --audit-level=moderate
+      - name: npm audit (build tools)
+        # 构建工具只在 CI 和开发机上运行：高危及以上才失败
+        run: npm audit --audit-level=high

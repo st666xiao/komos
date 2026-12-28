@@ -121,6 +121,15 @@ async fn serve() -> Result<()> {
         state.clone(),
         jobs_shutdown.clone(),
     ));
+    let db_backup = tokio::spawn(komga_server::backup::run(
+        state.pools.reader.clone(),
+        state.config.backup.clone(),
+        state
+            .config
+            .backup
+            .resolved_dir(&state.config.storage.data_dir),
+        jobs_shutdown.clone(),
+    ));
     let status_queue = state.jobs.clone();
     let status_bus = state.events.clone();
     let status_shutdown = jobs_shutdown.clone();
@@ -183,6 +192,7 @@ async fn serve() -> Result<()> {
         novel_result,
         art_result,
         status_result,
+        backup_result,
     ) = tokio::join!(
         maintenance,
         worker,
@@ -191,7 +201,8 @@ async fn serve() -> Result<()> {
         profile_sync,
         novel_sync,
         art_scheduler,
-        queue_status
+        queue_status,
+        db_backup
     );
     pools.close().await;
     serve_result?;
@@ -203,6 +214,7 @@ async fn serve() -> Result<()> {
     novel_result?;
     art_result?;
     status_result?;
+    backup_result?;
     tracing::info!("komga-rs shutdown complete");
     Ok(())
 }

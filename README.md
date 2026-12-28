@@ -39,6 +39,7 @@ Komos 从 Komga 的 Rust 重写起步（原名 komga-rs），兼容 Komga 1.30.1
 - **元数据** · 导入 ComicInfo.xml，编辑元数据，按标签、作者等字段搜索，整理合集与阅读列表。
 - **用户与权限** · 多用户、管理员与普通用户、书库访问权限及内容限制。支持会话登录、HTTP Basic、API Key 和 OAuth2/OIDC。
 - **兼容接口** · REST v1/v2/v3、SSE、OPDS 1.2/2、Kobo 同步和 KOReader 阅读进度同步。
+- **自动备份** · 数据库每天自动备份一份，默认保留最近 7 份。
 - **插件** · 支持 WebAssembly 插件，默认关闭。
 - **网络小说** · 兼容 Legado 书源。
 - **外站资料** · 可接入外部资料服务。此功能需要单独运行采集服务，参考实现按原样提供。 [contrib/collector/](contrib/collector/)
@@ -49,9 +50,19 @@ Mihon/Tachiyomi 的 Komga 扩展可使用 Komga REST 接口。OPDS 阅读器可�
 
 TODO(确认) 使用 Komf、Komelia 做实机联调后，再列出支持的版本和操作范围。
 
+## 接下来
+
+下面这些功能已经做好，会一版一版发布。
+
+- **v0.1.5** · 搜索不分简体、繁体和日文写法，手机上双指放大，同人志资料自动补全。
+- **v0.1.6** · 封面上写明读到哪，没读完的书一行一本，点一下接着读。
+- **v0.2.1** · 书墙和首页重新整理，手机和平板默认大封面。
+- **v0.2.2** · 装着图片的文件夹，直接当成一本书来读。
+- **v0.2.3** · 同人志书库的「探索」，一次一张封面，滑着挑下一本。
+
 ## Docker 部署
 
-镜像发布在 `ghcr.io/st666xiao/komos`，Docker Hub 上也有同样的镜像 `st666xiao/komos`（拉 GHCR 慢的话可以改用它），都支持 `linux/amd64` 和 `linux/arm64`。`latest` 指向最新正式版，也可以写具体版本号，如 `ghcr.io/st666xiao/komos:v0.1.3`。想自己构建的话，在仓库根目录执行下面两行，下面两个示例就会改用本地镜像。
+镜像发布在 `ghcr.io/st666xiao/komos`，Docker Hub 上也有同样的镜像 `st666xiao/komos`（拉 GHCR 慢的话可以改用它），都支持 `linux/amd64` 和 `linux/arm64`。`latest` 指向最新正式版，也可以写具体版本号，如 `ghcr.io/st666xiao/komos:v0.1.4`。想自己构建的话，在仓库根目录执行下面两行，下面两个示例就会改用本地镜像。
 
 ```sh
 docker build -t komos .
@@ -119,6 +130,14 @@ image_queue_wait_ms = 3000
 ```
 
 `profile` 默认为 `auto`，也支持 `low`、`balanced`、`high`。`memory_target_mb` 默认是 `0`，表示按档位选取目标。可以填至少 `256` MiB 的显式目标，用于调整并发和缓存。容器硬性内存限额由容器运行时设置。`worker.heavy_permits` 与 `worker.raw_image_permits` 默认均为 `0`，按资源配置自动推算。可用 `KOMGA_RS_RESOURCE_PROFILE` 和 `KOMGA_RS_MEMORY_TARGET_MB` 覆盖资源设置。
+
+### 数据库自动备份
+
+默认开启。服务每 24 小时把数据库备份一份到数据目录下的 `backups`（Docker 里是 `/data/backups`），保留最近 7 份，占用的空间大约是数据库的 7 倍。备份的是数据库，不包含漫画文件。
+
+![数据库每 24 小时备份一份，保留最近 7 份](docs/images/backup.png)
+
+用 `KOMGA_RS_BACKUP_DIR` 换备份目录，用 `KOMGA_RS_BACKUP_ENABLED=false` 关闭。间隔、份数和还原步骤见 [服务配置](docs/configuration.md)。备份默认和数据放在同一块盘上，防不了硬盘损坏，重要数据请再往别处存一份。
 
 ### 插件
 

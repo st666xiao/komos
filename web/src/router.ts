@@ -17,8 +17,10 @@ import BookDetail from './pages/BookDetail.vue'
 import SeriesDetail from './pages/SeriesDetail.vue'
 import Login from './pages/Login.vue'
 import Setup from './pages/Setup.vue'
-import Reader from './pages/Reader.vue'
-import ReaderEpub from './pages/ReaderEpub.vue'
+// The two readers pull in the page canvas and Readium; load them on first open
+// so the shell and library pages do not pay for them.
+const Reader = () => import('./pages/Reader.vue')
+const ReaderEpub = () => import('./pages/ReaderEpub.vue')
 
 const placeholders: RouteRecordRaw[] = [
   { path: '/series/:id', name: 'series', component: SeriesDetail },
