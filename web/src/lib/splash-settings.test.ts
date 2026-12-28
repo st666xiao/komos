@@ -7,10 +7,23 @@ import {
   isSplashBlockedPath,
   isSplashHomePath,
   parseSplashMode,
+  parseSplashStyle,
+  splashStyleOn,
   pickNextArtItem,
   readLegacySplashPrefs,
   SPLASH_TIMING,
 } from './splash-settings.ts'
+
+test('开屏画面默认海报，每天换着来时隔天不同', () => {
+  assert.equal(parseSplashStyle(undefined), 'poster')
+  assert.equal(parseSplashStyle('unknown'), 'poster')
+  assert.equal(parseSplashStyle('station'), 'station')
+  assert.equal(splashStyleOn('station', new Date(2026, 11, 23)), 'station')
+  const days = [29, 30, 31, 32, 33].map(day => splashStyleOn('daily', new Date(2026, 11, day, 23, 59)))
+  assert.equal(new Set(days).size, 2)
+  days.slice(1).forEach((style, i) => assert.notEqual(style, days[i]))
+  assert.equal(splashStyleOn('daily', new Date(2026, 11, 23, 0, 1)), splashStyleOn('daily', new Date(2026, 11, 23, 23, 59)))
+})
 
 test('parseSplashMode 默认 home，兼容旧布尔键 komga.splash.enabled', () => {
   assert.equal(parseSplashMode(null, null), 'home')

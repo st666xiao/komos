@@ -79,7 +79,7 @@ export function listSeriesBooks(id: string, query: URLSearchParams, signal?: Abo
 }
 
 export function onDeck(signal?: AbortSignal) {
-  return api<CatalogPage<Book>>('/api/v1/books/ondeck?size=6', { signal })
+  return api<CatalogPage<Book>>('/api/v1/books/ondeck?size=6&credits_as_read=true', { signal })
 }
 
 export function getBook(id: string, signal?: AbortSignal) {

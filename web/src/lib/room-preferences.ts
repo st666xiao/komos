@@ -11,8 +11,10 @@ import {
   buildSplashMigrationPatch,
   mirrorSplashPrefsToStorage,
   parseSplashMode,
+  parseSplashStyle,
   readBrowserLegacySplashPrefs,
   type SplashMode,
+  type SplashStyle,
 } from './splash-settings'
 
 const theme = ref<ThemePreference>('system')
@@ -20,6 +22,7 @@ const localizedTitles = ref(true)
 const hideRead = ref(false)
 const motion = ref(true)
 const splashMode = ref<SplashMode>('home')
+const splashStyle = ref<SplashStyle>('poster')
 const dailyArtCoversOnly = ref(false)
 const loginWallEnabled = ref(true)
 const appearance = shallowRef<AppearancePatch>({})
@@ -36,6 +39,7 @@ interface RoomPreferences {
   hideRead: boolean
   motion: boolean
   splashMode: SplashMode
+  splashStyle: SplashStyle
   dailyArtCoversOnly: boolean
   loginWallEnabled: boolean
   appearance: AppearancePatch | null
@@ -47,6 +51,7 @@ export const roomPreferences = {
   hideRead: readonly(hideRead),
   motion: readonly(motion),
   splashMode: readonly(splashMode),
+  splashStyle: readonly(splashStyle),
   dailyArtCoversOnly: readonly(dailyArtCoversOnly),
   loginWallEnabled: readonly(loginWallEnabled),
   appearance: readonly(appearance),
@@ -63,6 +68,7 @@ function applyNonAppearance(prefs: Record<string, unknown>, mirrorStorage = fals
   hideRead.value = prefs.hideRead === true
   motion.value = prefs.motion !== false
   splashMode.value = parseSplashMode(prefs.splashMode)
+  splashStyle.value = parseSplashStyle(prefs.splashStyle)
   dailyArtCoversOnly.value = prefs.dailyArtCoversOnly === true
   loginWallEnabled.value = prefs.loginWallEnabled !== false
   applyAccountTheme(account ? theme.value : undefined)

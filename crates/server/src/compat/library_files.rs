@@ -9,7 +9,7 @@ use axum::{
 use komga_core::events::{Change, Event};
 use komga_core::{AppError, AuthUser};
 use komga_jobs::{LOW_PRIORITY, Task, enqueue_in};
-use komga_metadata::parse_filename;
+use komga_metadata::{DOUJIN_RATIO, parse_filename};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::SqliteConnection;
@@ -180,7 +180,7 @@ async fn load_library_extras(
             "normal" => ("normal".to_owned(), "manual"),
             "doujin" => ("doujin".to_owned(), "manual"),
             _ if total_books == 0 => ("normal".to_owned(), "empty_library"),
-            _ if matched_books * 2 > total_books => ("doujin".to_owned(), "auto_filename_ratio"),
+            _ if ratio >= DOUJIN_RATIO => ("doujin".to_owned(), "auto_filename_ratio"),
             _ => ("normal".to_owned(), "auto_filename_ratio"),
         };
         let scan = match running.get(&id) {
@@ -203,7 +203,7 @@ async fn load_library_extras(
                     total_books,
                     matched_books,
                     ratio,
-                    threshold: 0.5,
+                    threshold: DOUJIN_RATIO,
                     reason,
                 },
             },
@@ -268,15 +268,45 @@ async fn set_kind(
             "rrKind must be one of normal, doujin, auto",
         ));
     }
+    let mut tx = state
+        .pools
+        .writer
+        .begin_with("BEGIN IMMEDIATE")
+        .await
+        .map_err(db_error)?;
     let result = sqlx::query("UPDATE library SET rr_kind=? WHERE id=?")
         .bind(&kind)
         .bind(&id)
-        .execute(&state.pools.writer)
+        .execute(&mut *tx)
         .await
         .map_err(db_error)?;
     if result.rows_affected() == 0 {
         return Err(missing());
     }
+    if kind == "doujin" {
+        // Books imported from another server were never parsed, which would
+        // leave every doujin page empty.
+        let unparsed: bool = sqlx::query_scalar(
+            "SELECT EXISTS(SELECT 1 FROM book b WHERE b.library_id=? AND b.deleted_at IS NULL
+               AND NOT EXISTS(SELECT 1 FROM rr_book_doujin d WHERE d.book_id=b.id))",
+        )
+        .bind(&id)
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(db_error)?;
+        if unparsed {
+            enqueue_in(
+                &mut tx,
+                &Task::ReparseFilenames {
+                    library_id: id.clone(),
+                },
+                LOW_PRIORITY,
+            )
+            .await
+            .map_err(db_error)?;
+        }
+    }
+    tx.commit().await.map_err(db_error)?;
     state.events.publish(Event::library(Change::Changed, &id));
     Ok(StatusCode::NO_CONTENT)
 }

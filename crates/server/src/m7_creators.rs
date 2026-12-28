@@ -260,7 +260,7 @@ fn fold(value: &str) -> String {
         .filter(|ch| !('\u{0300}'..='\u{036f}').contains(ch))
         .map(|ch| match ch {
             'ł' | 'Ł' => 'l',
-            _ => ch.to_ascii_lowercase(),
+            _ => komga_core::han::simplified(ch.to_ascii_lowercase()),
         })
         .collect()
 }
@@ -778,23 +778,18 @@ async fn list_circles(
     let libraries = parse_library_ids(params.library_id.as_deref());
     let mut q = catalog::discovery_scope(&user);
     push_visible_scope(&mut q, &libraries);
+    // One pass over the books: every library page asks for this count, and a
+    // subquery per circle took ten seconds with a thousand circles.
     q.push(
         " SELECT COALESCE(ca.canonical, sm.publisher) AS name,
-                 (SELECT COUNT(DISTINCT vb.id) FROM visible_book vb
-                  JOIN series_metadata sm2 ON sm2.series_id = vb.series_id
-                  LEFT JOIN rr_creator_alias ca2 ON ca2.kind = 'circle' AND ca2.alias = sm2.publisher
-                  WHERE COALESCE(ca2.canonical, sm2.publisher) = COALESCE(ca.canonical, sm.publisher)) AS books_count,
-                 COUNT(DISTINCT vs.id) AS series_count,
-                 COALESCE(
-                   (SELECT strftime('%Y-%m-%dT%H:%M:%SZ', MAX(vb.created_at)) FROM visible_book vb
-                    JOIN series_metadata sm2 ON sm2.series_id = vb.series_id
-                    LEFT JOIN rr_creator_alias ca2 ON ca2.kind = 'circle' AND ca2.alias = sm2.publisher
-                    WHERE COALESCE(ca2.canonical, sm2.publisher) = COALESCE(ca.canonical, sm.publisher)),
-                   strftime('%Y-%m-%dT%H:%M:%SZ', MAX(vs.created_at))
-                 ) AS latest_date
-          FROM series_metadata sm
-          JOIN visible_series vs ON vs.id = sm.series_id
+                 COALESCE(SUM(vb.books), 0) AS books_count,
+                 COUNT(*) AS series_count,
+                 strftime('%Y-%m-%dT%H:%M:%SZ', COALESCE(MAX(vb.latest), MAX(vs.created_at))) AS latest_date
+          FROM visible_series vs
+          JOIN series_metadata sm ON sm.series_id = vs.id
           LEFT JOIN rr_creator_alias ca ON ca.kind = 'circle' AND ca.alias = sm.publisher
+          LEFT JOIN (SELECT series_id, COUNT(*) AS books, MAX(created_at) AS latest
+                     FROM visible_book GROUP BY series_id) vb ON vb.series_id = vs.id
           WHERE trim(sm.publisher) <> ''
           GROUP BY COALESCE(ca.canonical, sm.publisher)",
     );

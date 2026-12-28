@@ -35,14 +35,23 @@ Komos 从 Komga 的 Rust 重写起步（原名 komga-rs），兼容 Komga 1.30.1
 ## 功能
 
 - **书库与扫描** · 多书库、手动与定时扫描，支持 CBZ、CBR、PDF、EPUB。
-- **阅读器** · 在网页中阅读漫画和 EPUB，保存阅读进度与阅读器偏好。
-- **元数据** · 导入 ComicInfo.xml，编辑元数据，按标签、作者等字段搜索，整理合集与阅读列表。
+- **阅读器** · 在网页中阅读漫画和 EPUB，保存阅读进度与阅读器偏好。手机上看漫画可以双指放大，最大 4 倍。
+- **元数据** · 导入 ComicInfo.xml，编辑元数据，按标签、作者等字段搜索，整理合集与阅读列表。搜索时简体、繁体、日文写法互通。
+- **同人志** · 从文件名认出作者、社团、原作和展会，按这些分类浏览。书库是不是同人志由 Komos 自动判断，也可以手动指定。
 - **用户与权限** · 多用户、管理员与普通用户、书库访问权限及内容限制。支持会话登录、HTTP Basic、API Key 和 OAuth2/OIDC。
 - **兼容接口** · REST v1/v2/v3、SSE、OPDS 1.2/2、Kobo 同步和 KOReader 阅读进度同步。
 - **自动备份** · 数据库每天自动备份一份，默认保留最近 7 份。
 - **插件** · 支持 WebAssembly 插件，默认关闭。
 - **网络小说** · 兼容 Legado 书源。
 - **外站资料** · 可接入外部资料服务。此功能需要单独运行采集服务，参考实现按原样提供。 [contrib/collector/](contrib/collector/)
+
+### 找书、放大和同人志
+
+图里的书都是演示数据。
+
+<p align="center"><img src="docs/images/search.png" alt="用简体、繁体或日文写法都能搜到同一本书" width="640"></p>
+<p align="center"><img src="docs/images/pinch.png" alt="手机上双指放大漫画页" width="640"></p>
+<p align="center"><img src="docs/images/doujin.png" alt="从同人志文件名认出展会、社团、作者和原作" width="640"></p>
 
 ### 兼容客户端
 
@@ -54,7 +63,6 @@ TODO(确认) 使用 Komf、Komelia 做实机联调后，再列出支持的版本
 
 下面这些功能已经做好，会一版一版发布。
 
-- **v0.1.5** · 搜索不分简体、繁体和日文写法，手机上双指放大，同人志资料自动补全。
 - **v0.1.6** · 封面上写明读到哪，没读完的书一行一本，点一下接着读。
 - **v0.2.1** · 书墙和首页重新整理，手机和平板默认大封面。
 - **v0.2.2** · 装着图片的文件夹，直接当成一本书来读。
@@ -62,7 +70,7 @@ TODO(确认) 使用 Komf、Komelia 做实机联调后，再列出支持的版本
 
 ## Docker 部署
 
-镜像发布在 `ghcr.io/st666xiao/komos`，Docker Hub 上也有同样的镜像 `st666xiao/komos`（拉 GHCR 慢的话可以改用它），都支持 `linux/amd64` 和 `linux/arm64`。`latest` 指向最新正式版，也可以写具体版本号，如 `ghcr.io/st666xiao/komos:v0.1.4`。想自己构建的话，在仓库根目录执行下面两行，下面两个示例就会改用本地镜像。
+镜像发布在 `ghcr.io/st666xiao/komos`，Docker Hub 上也有同样的镜像 `st666xiao/komos`（拉 GHCR 慢的话可以改用它），都支持 `linux/amd64` 和 `linux/arm64`。`latest` 指向最新正式版，也可以写具体版本号，如 `ghcr.io/st666xiao/komos:v0.1.5`。想自己构建的话，在仓库根目录执行下面两行，下面两个示例就会改用本地镜像。
 
 ```sh
 docker build -t komos .

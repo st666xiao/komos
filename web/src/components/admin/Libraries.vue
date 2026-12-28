@@ -20,7 +20,7 @@ const error = ref('')
 const failureError = ref('')
 const message = ref('')
 const job = ref<keyof typeof libraryJobs>('scan')
-const jobs = { scan: 'adminScan', deep: 'adminDeepScan', analyze: 'adminAnalyze', metadata: 'adminMetadata', trash: 'adminEmptyTrash' } as const
+const jobs = { scan: 'adminScan', deep: 'adminDeepScan', analyze: 'adminAnalyze', metadata: 'adminMetadata', filenames: 'adminReparse', trash: 'adminEmptyTrash' } as const
 
 // Progress replaces rows every second; recount books only when the catalog may have changed.
 const libraryIds = computed(() => libraries.value?.map(row => row.id).join(' '))

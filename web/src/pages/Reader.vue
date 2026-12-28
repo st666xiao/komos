@@ -15,6 +15,7 @@ import { defaults, directions, keyStep, layouts, nextStripGap, nextStripMargin, 
 import { libraryReaderData, sourceReaderData } from '../lib/reader-data'
 import { pluginRequestError, sourceItemLocation, sourceReadLocation } from '../lib/source-ui'
 import { useReaderNavigation } from '../lib/reader-navigation'
+import { clampView, distance, isZoomed, midpoint, pinchView, scrollShift, unzoomed, visiblePart, zoomSnap, type Point, type Span, type ZoomView } from '../lib/reader-pinch'
 import { createProgressSync } from '../lib/reader-progress'
 import type { EpubLocator } from '../lib/epub'
 import { currentUser } from '../router'
@@ -75,6 +76,12 @@ let boundary: { step: number; time: number } | undefined
 let pointer: { id: number; x: number; y: number; started: number; axis?: 'page' | 'scroll' } | undefined
 const dragOffset = ref(0)
 const dragSettling = ref(false)
+// 手机双指放大：只缩放阅读区，顶栏、底栏、菜单和提示不跟着变。
+const view = ref<ZoomView>({ ...unzoomed })
+let touchGesture:
+  | { kind: 'pinch'; start: ZoomView; mid: Point; span: number }
+  | { kind: 'pan'; id: number; last: Point; moved: boolean }
+  | undefined
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 let session: Promise<{ id: string } | undefined> | undefined
 let samples = Promise.resolve()
@@ -106,6 +113,12 @@ const displayPages = computed(() => {
   return nearby.value.map(n => pages.value[n - 1]).filter(item => item && (!item.frame || active.value.includes(item.number)))
 })
 const zoom = computed(() => strip.value ? settings.value.stripZoom : settings.value.zoom)
+const zoomed = computed(() => isZoomed(view.value))
+const zoomStyle = computed(() => zoomed.value ? {
+  transform: `translate(${view.value.x}px, ${view.value.y}px) scale(${view.value.scale})`,
+  transformOrigin: '0 0',
+  touchAction: 'none',
+} : {})
 const admin = computed(() => currentUser.value?.roles.includes('ADMIN'))
 const title = computed(() => sourceTitle.value || book.value?.metadata.title || book.value?.name || '')
 const sourceLabel = computed(() => {
@@ -329,6 +342,8 @@ function endSession() {
 function choose(target: number, scroll = true) {
   const number = Math.max(1, Math.min(total.value, target))
   boundary = undefined
+  // 按钮、键盘、进度条、缩略图换页后，新的一页从 1 倍开始；长条滚动时跟随页码不算换页。
+  if (scroll && (number !== page.value || strip.value)) resetZoom()
   if (number !== page.value) {
     turned = true
     page.value = number
@@ -355,6 +370,7 @@ async function scrollToPage(number: number) {
 function scrollStrip(step: number) {
   const area = scrollArea.value
   if (!area || panel.value) return
+  resetZoom()
   const atEdge = step < 0 ? area.scrollTop <= 1 : area.scrollHeight - area.clientHeight - area.scrollTop <= 1
   if (atEdge && page.value === (step < 0 ? 1 : total.value)) {
     turn(step)
@@ -367,12 +383,18 @@ function scrollStrip(step: number) {
 }
 
 function onScroll() {
-  if (commandedScroll || scrollFrame || !strip.value) return
+  if (commandedScroll || !strip.value) return
+  followStrip()
+}
+
+// 用屏幕上看得到的阅读区（放大后阅读区本身会超出屏幕）找正在看的那一页。
+function followStrip() {
+  if (scrollFrame || !strip.value) return
   scrollFrame = requestAnimationFrame(() => {
     scrollFrame = 0
     const area = scrollArea.value
-    if (!area) return
-    const rect = area.getBoundingClientRect()
+    const rect = stage.value?.getBoundingClientRect()
+    if (!area || !rect) return
     const x = rect.left + rect.width / 2
     const y = rect.top + rect.height * .4
     for (const hit of document.elementsFromPoint(x, y)) {
@@ -476,9 +498,11 @@ function selectPagedLayout(value: Layout) {
 
 function viewportChanged() {
   portrait.value = window.innerHeight > window.innerWidth
+  resetZoom()
 }
 
 watch(strip, enabled => { if (enabled && ready.value) void scrollToPage(page.value) })
+watch([direction, pageLayout, zoom], () => resetZoom())
 
 function openPanel(name: typeof panel.value) {
   if (external && (name === 'thumbs' || name === 'manage')) return
@@ -568,6 +592,129 @@ function switchChrome() {
   panel.value = undefined
 }
 
+function resetZoom() {
+  touchGesture = undefined
+  if (zoomed.value) view.value = { ...unzoomed }
+}
+
+function stageOrigin(): Point {
+  const rect = stage.value?.getBoundingClientRect()
+  return { x: rect?.left ?? 0, y: rect?.top ?? 0 }
+}
+
+function touchPoint(touch: Touch): Point {
+  const origin = stageOrigin()
+  return { x: touch.clientX - origin.x, y: touch.clientY - origin.y }
+}
+
+/**
+ * 屏幕上漫画图片的范围（1 倍坐标，可能超出阅读区，超出的部分要靠滚动看）。量的是图片本身，
+ * 不是外面的格子：按高度、原始大小时图片会比格子宽。长条模式纵向从第一页开头量到最后一页末尾，
+ * 不含末尾的留白；横向只看阅读区里的那几页。
+ */
+function zoomContent(area: HTMLElement): { x: Span; y: Span } | undefined {
+  const height = area.clientHeight
+  const origin = stageOrigin()
+  const { scale, x, y } = view.value
+  let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity
+  for (const item of area.querySelectorAll<HTMLElement>('.reader-image:not(.reader-preload)')) {
+    if (!strip.value && !active.value.includes(Number(item.dataset.page))) continue
+    const rect = (item.querySelector('img, iframe') ?? item).getBoundingClientRect()
+    const itemTop = (rect.top - origin.y - y) / scale
+    const itemBottom = (rect.bottom - origin.y - y) / scale
+    top = Math.min(top, itemTop)
+    bottom = Math.max(bottom, itemBottom)
+    if (strip.value && (itemBottom <= 0 || itemTop >= height)) continue
+    left = Math.min(left, (rect.left - origin.x - x) / scale)
+    right = Math.max(right, (rect.right - origin.x - x) / scale)
+  }
+  if (!(left < right) || !(top < bottom)) return undefined
+  return { x: { start: left, end: right }, y: { start: top, end: bottom } }
+}
+
+function applyView(next: ZoomView, scroll = false) {
+  const area = scrollArea.value
+  if (!area || !isZoomed(next)) {
+    view.value = { ...unzoomed }
+    return
+  }
+  const size = { width: area.clientWidth, height: area.clientHeight }
+  const content = zoomContent(area) ?? { x: { start: 0, end: size.width }, y: { start: 0, end: size.height } }
+  // 阅读区会裁掉区外的内容，所以画面只能在「阅读区里看得到的那部分图片」范围内移动。
+  const shown = { x: visiblePart(content.x, size.width), y: visiblePart(content.y, size.height) }
+  const { view: clamped, overflow } = clampView(next, shown, size)
+  view.value = clamped
+  // 拖到边上还继续拖，就滚动阅读区，把区外的图片滚进来（长条模式靠它继续往下读），滚到图片边为止。
+  if (scroll) {
+    const down = scrollShift(overflow.y, clamped.scale, content.y, size.height)
+    const across = scrollShift(overflow.x, clamped.scale, content.x, size.width)
+    if (down) area.scrollTop += down
+    if (across) area.scrollLeft += across
+  }
+}
+
+function beginPinch(touches: TouchList) {
+  const a = touchPoint(touches[0])
+  const b = touchPoint(touches[1])
+  touchGesture = { kind: 'pinch', start: { ...view.value }, mid: midpoint(a, b), span: distance(a, b) }
+  clearDrag(true)
+}
+
+function beginPan(touch: Touch) {
+  touchGesture = { kind: 'pan', id: touch.identifier, last: touchPoint(touch), moved: false }
+}
+
+function touchStart(event: TouchEvent) {
+  if (event.touches.length >= 2) beginPinch(event.touches)
+  else if (zoomed.value && event.touches.length === 1) beginPan(event.touches[0])
+}
+
+function touchMove(event: TouchEvent) {
+  const gesture = touchGesture
+  if (!gesture) return
+  if (gesture.kind === 'pinch') {
+    if (event.touches.length < 2) return
+    if (event.cancelable) event.preventDefault()
+    const a = touchPoint(event.touches[0])
+    const b = touchPoint(event.touches[1])
+    applyView(pinchView(gesture.start, gesture.mid, gesture.span, midpoint(a, b), distance(a, b)))
+    return
+  }
+  const touch = Array.from(event.touches).find(item => item.identifier === gesture.id)
+  if (!touch || !zoomed.value) return
+  if (event.cancelable) event.preventDefault()
+  const point = touchPoint(touch)
+  const dx = point.x - gesture.last.x
+  const dy = point.y - gesture.last.y
+  gesture.last = point
+  if (!dx && !dy) return
+  gesture.moved = true
+  applyView({ ...view.value, x: view.value.x + dx, y: view.value.y + dy }, true)
+  if (strip.value) followStrip()
+}
+
+function touchEnd(event: TouchEvent) {
+  const gesture = touchGesture
+  if (!gesture) return
+  if (gesture.kind === 'pinch') {
+    if (event.touches.length >= 2) {
+      beginPinch(event.touches)
+      return
+    }
+    if (view.value.scale < zoomSnap) view.value = { ...unzoomed }
+    if (zoomed.value && event.touches.length === 1) beginPan(event.touches[0])
+    else touchGesture = undefined
+    return
+  }
+  if (Array.from(event.touches).some(item => item.identifier === gesture.id)) return
+  touchGesture = undefined
+}
+
+/** 双指手势不交给浏览器：否则整页（连同顶栏、底栏）会被缩放。 */
+function blockPageZoom(event: TouchEvent) {
+  if (event.touches.length > 1 && event.cancelable) event.preventDefault()
+}
+
 function clearDrag(settle = false) {
   pointer = undefined
   dragSettling.value = settle
@@ -595,6 +742,7 @@ function dragStep(distance: number) {
 }
 
 function pointerMove(event: PointerEvent) {
+  if (zoomed.value || touchGesture?.kind === 'pinch') return
   if (!pointer || event.pointerId !== pointer.id || strip.value || !settings.value.gestures || event.pointerType === 'mouse') return
   const { along, across } = dragDistance(event, pointer)
   if (!pointer.axis && Math.max(Math.abs(along), Math.abs(across)) >= 8) {
@@ -614,6 +762,15 @@ function pointerEnd(event: PointerEvent) {
   const vertical = direction.value === 'vertical'
   const { along, across } = dragDistance(event, start)
   if (settings.value.alwaysFullscreen) void enterFullscreen()
+  if (zoomed.value) {
+    // 放大后：拖动只移动画面，点两侧不翻页，点中间照常显示或收起菜单。
+    if (Math.max(Math.abs(along), Math.abs(across)) >= 12) return
+    const bounds = stage.value!.getBoundingClientRect()
+    const fraction = strip.value || vertical
+      ? (event.clientY - bounds.top) / bounds.height : (event.clientX - bounds.left) / bounds.width
+    if (strip.value ? fraction >= .25 && fraction <= .75 : fraction >= .27 && fraction <= .73) switchChrome()
+    return
+  }
   if (Math.max(Math.abs(along), Math.abs(across)) >= 12 || start.axis) {
     if (strip.value || !settings.value.gestures || start.axis === 'scroll' || Math.abs(along) <= Math.abs(across)) return
     const step = dragStep(along)
@@ -705,17 +862,18 @@ onBeforeUnmount(() => {
 <template>
   <main ref="stage" class="comic-reader" :data-skin="settings.skin" :data-bg="settings.background"
     :data-direction="direction" :data-layout="pageLayout" :data-current="ready ? page : undefined"
-    :class="{ 'reader-motion': settings.animation }">
+    :class="{ 'reader-motion': settings.animation }" @touchmove="blockPageZoom">
     <div v-if="!ready" class="reader-status">
       <p :role="failure ? 'alert' : 'status'">{{ failure || t('readerLoading') }}</p>
       <button @click="closeReader">{{ t('readerBack') }}</button>
       <button v-if="failure" @click="load">{{ t('readerRetry') }}</button>
     </div>
     <template v-else>
-      <div ref="scrollArea" class="reader-stage" :class="{ 'reader-strip': strip, 'reader-swipe-settling': dragSettling }" :data-zoom="zoom"
+      <div ref="scrollArea" class="reader-stage" :class="{ 'reader-strip': strip, 'reader-swipe-settling': dragSettling, 'reader-zoomed': zoomed }" :data-zoom="zoom"
         :style="{ '--strip-margin': settings.margin + '%', '--strip-gap': settings.gap + 'px',
           '--reader-drag-x': (direction === 'vertical' ? 0 : dragOffset) + 'px',
-          '--reader-drag-y': (direction === 'vertical' ? dragOffset : 0) + 'px' }"
+          '--reader-drag-y': (direction === 'vertical' ? dragOffset : 0) + 'px', ...zoomStyle }"
+        @touchstart="touchStart" @touchmove="touchMove" @touchend="touchEnd" @touchcancel="touchEnd"
         @scroll.passive="onScroll" @pointerdown="pointerStart" @pointermove="pointerMove" @pointerup="pointerEnd" @pointercancel="clearDrag(true)" @lostpointercapture.self="clearDrag(true)">
         <ReaderImage v-for="item in displayPages" :key="item.number" :page="item" :src="address(item)"
           :active="active.includes(item.number)" :lazy="strip" :measure="external"

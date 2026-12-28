@@ -65,11 +65,12 @@ export function deleteLibrary(id: string) {
 
 export const libraryJobs = {
   scan: 'scan', deep: 'scan?deep=true', analyze: 'analyze',
-  metadata: 'metadata/refresh', trash: 'empty-trash',
+  metadata: 'metadata/refresh', trash: 'empty-trash', filenames: 'reparse-filenames',
 } as const
 
 export function submitLibraryJob(id: string, job: keyof typeof libraryJobs) {
-  return api<void>('/api/v1/libraries/' + segment(id) + '/' + libraryJobs[job], { method: 'POST' })
+  const base = job === 'filenames' ? '/api/rr/v1/libraries/' : '/api/v1/libraries/'
+  return api<void>(base + segment(id) + '/' + libraryJobs[job], { method: 'POST' })
 }
 
 export function rebuildAllThumbnails() {

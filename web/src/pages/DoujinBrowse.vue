@@ -31,7 +31,10 @@ const items = ref<DoujinBrowseListItem[]>([])
 const totalElements = ref(0)
 const totalPages = ref(0)
 const page = ref(0)
-const sort = ref<'count' | 'name' | 'latest'>('count')
+type Sort = 'count' | 'name' | 'latest'
+// 展会先看最近一届，其余先看本数最多的。
+const firstSort = (value: DoujinBrowseKind): Sort => value === 'events' ? 'latest' : 'count'
+const sort = ref<Sort>(firstSort(kind.value))
 const search = ref('')
 const busy = ref(true)
 const error = ref('')
@@ -115,6 +118,10 @@ onMounted(async () => {
   void load()
 })
 
+watch(kind, value => {
+  sort.value = firstSort(value)
+  page.value = 0
+})
 watch([kind, libraryId, sort, page], () => {
   void load()
 })

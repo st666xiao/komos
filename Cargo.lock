@@ -1961,15 +1961,15 @@ dependencies = [
 
 [[package]]
 name = "komga-api-komga"
-version = "0.1.4"
+version = "0.1.5"
 
 [[package]]
 name = "komga-api-rr"
-version = "0.1.4"
+version = "0.1.5"
 
 [[package]]
 name = "komga-archive"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "crc32fast",
  "encoding_rs",
@@ -1991,7 +1991,7 @@ dependencies = [
 
 [[package]]
 name = "komga-core"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "base64 0.22.1",
  "ipnet",
@@ -2009,7 +2009,7 @@ dependencies = [
 
 [[package]]
 name = "komga-db"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "icu_collator",
  "komga-core",
@@ -2020,7 +2020,7 @@ dependencies = [
 
 [[package]]
 name = "komga-ext"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "http",
  "http-body-util",
@@ -2035,7 +2035,7 @@ dependencies = [
 
 [[package]]
 name = "komga-imaging"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "bytes",
  "chrono",
@@ -2053,7 +2053,7 @@ dependencies = [
 
 [[package]]
 name = "komga-importer"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "anyhow",
  "chrono",
@@ -2070,7 +2070,7 @@ dependencies = [
 
 [[package]]
 name = "komga-jobs"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "anyhow",
  "komga-core",
@@ -2083,7 +2083,7 @@ dependencies = [
 
 [[package]]
 name = "komga-legado"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "aes",
  "anyhow",
@@ -2103,6 +2103,7 @@ dependencies = [
  "hmac 0.12.1",
  "http",
  "jsonpath_lib",
+ "komga-core",
  "md-5",
  "once_cell",
  "rand 0.8.8",
@@ -2131,7 +2132,7 @@ dependencies = [
 
 [[package]]
 name = "komga-metadata"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "chrono",
  "icu_locale",
@@ -2151,7 +2152,7 @@ dependencies = [
 
 [[package]]
 name = "komga-plugin"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "aes",
  "axum",
@@ -2186,7 +2187,7 @@ dependencies = [
 
 [[package]]
 name = "komga-scanner"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "anyhow",
  "chrono",
@@ -2208,7 +2209,7 @@ dependencies = [
 
 [[package]]
 name = "komga-server"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "aes",
  "anyhow",

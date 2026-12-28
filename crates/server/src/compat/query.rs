@@ -113,6 +113,10 @@ impl Params {
             size: number("size")
                 .filter(|&n| n > 0)
                 .map(|n| n.min(2000) as u32),
+            credits_as_read: self
+                .repeated("credits_as_read")
+                .first()
+                .is_some_and(|value| value == "true"),
             ..List::default()
         }
     }

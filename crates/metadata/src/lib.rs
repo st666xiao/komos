@@ -305,6 +305,61 @@ pub async fn reparse_series_filenames(
     Ok(events)
 }
 
+/// Share of file names carrying an event or a circle from which a library is a
+/// doujin library. Both are all but absent from ordinary comics, while a real
+/// doujin library has plenty of magazine and digital works without them.
+pub const DOUJIN_RATIO: f64 = 0.3;
+
+/// Whether a doujin library still has books whose file names were never read.
+/// Books imported from another server arrive that way, which leaves every
+/// doujin page empty until someone asks for a reparse.
+pub async fn doujin_backfill_needed(
+    tx: &mut SqliteConnection,
+    library_id: &str,
+) -> sqlx::Result<bool> {
+    let library: Option<(bool, String)> = sqlx::query_as(
+        "SELECT parse_filename_metadata, rr_kind FROM library
+         WHERE id = ? AND unavailable_at IS NULL",
+    )
+    .bind(library_id)
+    .fetch_optional(&mut *tx)
+    .await?;
+    let Some((true, kind)) = library else {
+        return Ok(false);
+    };
+    if kind == "normal" {
+        return Ok(false);
+    }
+    let unread: Vec<(String, String)> = sqlx::query_as(
+        "SELECT b.path, b.name FROM book b JOIN series s ON s.id = b.series_id
+         WHERE b.library_id = ? AND b.deleted_at IS NULL AND s.deleted_at IS NULL
+           AND NOT EXISTS (SELECT 1 FROM rr_book_doujin d WHERE d.book_id = b.id)",
+    )
+    .bind(library_id)
+    .fetch_all(&mut *tx)
+    .await?;
+    if unread.is_empty() || kind == "doujin" {
+        return Ok(!unread.is_empty());
+    }
+    let (read, matched): (i64, i64) = sqlx::query_as(
+        "SELECT COUNT(*), COALESCE(SUM(d.event IS NOT NULL OR d.groups_json <> '[]'), 0)
+         FROM book b JOIN rr_book_doujin d ON d.book_id = b.id
+         WHERE b.library_id = ? AND b.deleted_at IS NULL",
+    )
+    .bind(library_id)
+    .fetch_one(&mut *tx)
+    .await?;
+    let unread_matched = unread
+        .iter()
+        .filter(|(path, name)| {
+            let parsed = parse_filename(book_filename_source(path, name));
+            parsed.event.is_some() || !parsed.groups.is_empty()
+        })
+        .count();
+    let total = read as f64 + unread.len() as f64;
+    Ok((matched as f64 + unread_matched as f64) / total >= DOUJIN_RATIO)
+}
+
 /// Fill empty unlocked author and circle fields across all series in a library.
 pub async fn reparse_library_filenames(
     tx: &mut SqliteConnection,

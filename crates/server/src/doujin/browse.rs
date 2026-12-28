@@ -8,7 +8,7 @@ use axum::{
     Extension, Json,
     extract::{Path, RawQuery, State},
 };
-use komga_core::AuthUser;
+use komga_core::{AuthUser, han};
 use komga_metadata::parse_event_key;
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -345,7 +345,7 @@ async fn list_browse(
         .as_deref()
         .map(str::trim)
         .filter(|s| !s.is_empty())
-        .map(str::to_lowercase);
+        .map(han::fold);
 
     let mut items: Vec<BrowseSummaryItem> = groups
         .into_iter()
@@ -359,9 +359,9 @@ async fn list_browse(
                 BrowseKind::Translator => (k.clone(), k.clone()),
             };
             if let Some(ref needle) = search_needle {
-                let matches = name.to_lowercase().contains(needle)
-                    || name_zh.to_lowercase().contains(needle)
-                    || k.to_lowercase().contains(needle);
+                let matches = [&name, &name_zh, &k]
+                    .iter()
+                    .any(|text| han::fold(text).contains(needle));
                 if !matches {
                     return None;
                 }
@@ -430,21 +430,20 @@ async fn list_browse(
                     .then_with(|| b.book_count.cmp(&a.book_count))
             });
         }
+        None if kind == BrowseKind::Event => {
+            items.sort_by(|a, b| {
+                b.sort_order
+                    .unwrap_or(0)
+                    .cmp(&a.sort_order.unwrap_or(0))
+                    .then_with(|| b.key.cmp(&a.key))
+            });
+        }
         _ => {
-            if kind == BrowseKind::Event {
-                items.sort_by(|a, b| {
-                    b.sort_order
-                        .unwrap_or(0)
-                        .cmp(&a.sort_order.unwrap_or(0))
-                        .then_with(|| b.key.cmp(&a.key))
-                });
-            } else {
-                items.sort_by(|a, b| {
-                    b.book_count
-                        .cmp(&a.book_count)
-                        .then_with(|| a.name_zh.cmp(&b.name_zh))
-                });
-            }
+            items.sort_by(|a, b| {
+                b.book_count
+                    .cmp(&a.book_count)
+                    .then_with(|| a.name_zh.cmp(&b.name_zh))
+            });
         }
     }
 

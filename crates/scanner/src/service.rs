@@ -15,8 +15,8 @@ use komga_core::{
 use komga_db::DbPools;
 use komga_jobs::{Claim, LOW_PRIORITY, LOWEST_PRIORITY, Task, enqueue_in};
 use komga_metadata::{
-    Artwork, LocalArtworkProvider, read_mylar_series, refresh_book, refresh_epub_book,
-    refresh_series, reparse_series_filenames,
+    Artwork, LocalArtworkProvider, doujin_backfill_needed, read_mylar_series, refresh_book,
+    refresh_epub_book, refresh_series, reparse_series_filenames,
 };
 use md5::{Digest, Md5};
 use sqlx::{FromRow, QueryBuilder, Sqlite, SqliteConnection};
@@ -220,7 +220,20 @@ impl Scanner {
                     Vec::new()
                 }
             }
-            ScanPlan::Available(scan) => apply_scan(&mut tx, &library, scan, &self.tsid).await?,
+            ScanPlan::Available(scan) => {
+                let events = apply_scan(&mut tx, &library, scan, &self.tsid).await?;
+                if doujin_backfill_needed(&mut tx, id).await? {
+                    enqueue_in(
+                        &mut tx,
+                        &Task::ReparseFilenames {
+                            library_id: id.to_owned(),
+                        },
+                        LOW_PRIORITY,
+                    )
+                    .await?;
+                }
+                events
+            }
         };
         tx.commit().await?;
         self.events.publish_all(events);

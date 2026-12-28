@@ -572,7 +572,8 @@ fn comiket_sort_and_label(n: i64, display: &str) -> (i64, String) {
     } else if n == 98 {
         (2020, 5, Some("春"))
     } else {
-        let y = 1975 + n / 2;
+        // C70 was August 2006 and C97 December 2019, two a year.
+        let y = 1971 + n / 2;
         if n % 2 == 0 {
             (y, 8, (70..=97).contains(&n).then_some("夏"))
         } else {
@@ -906,6 +907,18 @@ mod doujin_tests {
         assert_eq!(c105.key, "comiket:000105");
         assert!(c99.key < c103.key && c103.key < c104.key && c104.key < c105.key);
         assert!(c99.sort_order < c103.sort_order && c103.sort_order < c104.sort_order);
+
+        for (name, label, sort_order) in [
+            ("C84", "C84（2013 夏）", 201308),
+            ("C93", "C93（2017 冬）", 201712),
+            ("C97", "C97（2019 冬）", 201912),
+            ("C98", "C98（2020 春）", 202005),
+            ("C99", "C99（2021 冬）", 202112),
+            ("C108", "C108（2026 夏）", 202608),
+        ] {
+            let info = parse_event_key(name).unwrap();
+            assert_eq!((info.label.as_str(), info.sort_order), (label, sort_order));
+        }
 
         let com145 = parse_event_key("COMITIA145").unwrap();
         let com150 = parse_event_key("COMITIA 150").unwrap();

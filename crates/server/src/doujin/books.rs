@@ -10,6 +10,7 @@ use crate::{
         bad_request,
         catalog::{self, Kind, WallFeed},
         db_error,
+        text_match::push_contains,
     },
     error::ApiError,
     state::AppState,
@@ -193,6 +194,7 @@ fn push_wall_deck(q: &mut QueryBuilder<'_, Sqlite>, params: &RawDoujinParams) {
         q,
         (!libraries.is_empty()).then_some(libraries.as_slice()),
         !params.include_hidden,
+        false,
     );
 }
 
@@ -538,20 +540,6 @@ fn push_artist_cond(q: &mut QueryBuilder<'_, Sqlite>, book_col: &str, names: &[S
         .push("))))");
 }
 
-fn escape_like(input: &str) -> String {
-    let mut out = String::with_capacity(input.len() + 8);
-    for ch in input.chars() {
-        match ch {
-            '\\' | '%' | '_' => {
-                out.push('\\');
-                out.push(ch);
-            }
-            _ => out.push(ch),
-        }
-    }
-    out
-}
-
 fn push_text_cond(
     q: &mut QueryBuilder<'_, Sqlite>,
     book_alias: &str,
@@ -561,28 +549,23 @@ fn push_text_cond(
     doujin_alias: &str,
     term: &str,
 ) {
-    let pattern = format!("%{}%", escape_like(&term.to_lowercase()));
-    q.push("(lower(")
-        .push(book_alias)
-        .push(".name) LIKE ")
-        .push_bind(pattern.clone())
-        .push(" ESCAPE '\\' OR lower(coalesce(")
-        .push(meta_alias)
-        .push(".title, '')) LIKE ")
-        .push_bind(pattern.clone())
-        .push(" ESCAPE '\\' OR lower(coalesce(")
-        .push(title_alias)
-        .push(".title, '')) LIKE ")
-        .push_bind(pattern.clone())
-        .push(" ESCAPE '\\' OR lower(coalesce(")
-        .push(series_meta_alias)
-        .push(".publisher, '')) LIKE ")
-        .push_bind(pattern.clone())
-        .push(" ESCAPE '\\' OR lower(coalesce(")
-        .push(doujin_alias)
-        .push(".parody, '')) LIKE ")
-        .push_bind(pattern)
-        .push(" ESCAPE '\\')");
+    q.push("(");
+    for (index, (alias, column)) in [
+        (book_alias, "name"),
+        (meta_alias, "title"),
+        (title_alias, "title"),
+        (series_meta_alias, "publisher"),
+        (doujin_alias, "parody"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        if index > 0 {
+            q.push(" OR ");
+        }
+        push_contains(q, &format!("coalesce({alias}.{column},'')"), term);
+    }
+    q.push(")");
 }
 
 struct FilterAliases<'a> {

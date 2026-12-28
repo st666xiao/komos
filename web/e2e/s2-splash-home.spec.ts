@@ -201,6 +201,21 @@ test('S2：冷启动海报墙、旧键迁移、三档开屏与今日刊完整功
   await wallSwitch.click()
   await expect(wallSwitch).toHaveAttribute('aria-checked', 'true')
 
+  // 开屏画面：默认海报，选择记到账号里；「看一眼」停到点一下为止
+  const styleRow = page.getByTestId('splash-style-row')
+  const styleSelect = page.getByLabel('开屏画面')
+  await expect(styleSelect).toHaveValue('poster')
+  await styleSelect.selectOption('daily')
+  await expect.poll(async () => (await page.request.get(server.url + '/api/rr/v1/preferences')).json().then(p => p.splashStyle)).toBe('daily')
+  await styleSelect.selectOption('poster')
+  await expect.poll(async () => (await page.request.get(server.url + '/api/rr/v1/preferences')).json().then(p => p.splashStyle)).toBe('poster')
+  await styleRow.getByRole('button', { name: '看一眼' }).click()
+  const preview = page.locator('.splash-screen--full[role="status"]')
+  await expect(preview).toBeVisible()
+  await preview.dispatchEvent('pointerdown')
+  await expect(preview).toBeHidden({ timeout: 3000 })
+  await expect(page).toHaveURL(server.url + '/me/display')
+
   // 3. SPA 返回首页触发约 1 秒 brief 开屏，点击跳过不穿透，8 秒冷却期不重复放
   if (info.project.use.hasTouch) {
     await page.getByRole('navigation', { name: '底部导航' }).getByRole('link', { name: '今日刊', exact: true }).click()

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import type { ArtItem } from '../../lib/art-stage'
 import { cachedSplashArt, cachedWallArt, warmCachedDailyArt } from '../../lib/daily-art'
@@ -15,12 +15,19 @@ import {
   SPLASH_SESSION_KEYS,
   SPLASH_TIMING,
   splashItemKey,
+  splashStyleOn,
+  type SplashStyle,
 } from '../../lib/splash-settings'
+import { splashPreview } from '../../lib/splash-preview'
+import type { Station } from '../../lib/station/engine'
 import ArtStage from './ArtStage.vue'
 import BrandLogo from '../brand/BrandLogo.vue'
 import SplashPosterWall from './SplashPosterWall.vue'
 
 type Kind = 'full' | 'brief'
+
+const loadStation = () => import('./StationStage.vue')
+const StationStage = defineAsyncComponent(loadStation)
 
 const route = useRoute()
 const router = useRouter()
@@ -30,6 +37,7 @@ const leaving = ref(false)
 const kind = ref<Kind>('full')
 const reduced = ref(false)
 const stageItems = shallowRef<ArtItem[]>([])
+const station = shallowRef<Station>()
 const wallTiles = computed<ArtItem[]>(() =>
   cachedWallArt.value.length ? cachedWallArt.value : [...BUNDLED_SPLASH_ART],
 )
@@ -55,6 +63,9 @@ let unmounted = false
 let lastEndAt = 0
 let hiddenAt = 0
 let shownAt = 0
+let stationBroken = false
+/** 设置页点「看一眼」时多停一会儿，点一下就关。 */
+let heldMs = 0
 
 function getRecent(): string[] {
   try {
@@ -134,6 +145,19 @@ function preload(item: ArtItem, timeoutMs: number): Promise<boolean> {
   })
 }
 
+/** 今日站先在后台准备好再盖上来；来不及或画不了时没有返回值。 */
+async function stationReady(style: SplashStyle, timeoutMs: number): Promise<Station | undefined> {
+  if (stationBroken || splashStyleOn(style, new Date()) !== 'station') return
+  const warm = Promise.all([loadStation(), import('../../lib/station/engine').then(engine => engine.warmStation())])
+    .then(([, ready]) => ready, () => { stationBroken = true; return undefined })
+  return Promise.race([warm, new Promise<undefined>(resolve => setTimeout(resolve, timeoutMs))])
+}
+
+async function preparePoster(timeoutMs: number): Promise<ArtItem | undefined> {
+  const item = pickNextArtItem(pool(), getRecent()) ?? BUNDLED_SPLASH_ART[0]!
+  return await preload(item, timeoutMs) ? item : undefined
+}
+
 function clearTimers() {
   if (minTimer) clearTimeout(minTimer)
   if (hardTimer) clearTimeout(hardTimer)
@@ -155,17 +179,22 @@ function removeSwallow() {
   }
 }
 
+/** 「看一眼」不算进冷却，看完马上回首页，过场照常放。 */
+function markEnd() {
+  if (!heldMs) lastEndAt = Date.now()
+}
+
 function finish() {
   if (!visible.value || leaving.value) return
   leaving.value = true
-  lastEndAt = Date.now()
+  markEnd()
   clearTimers()
   removeListeners()
   fadeTimer = setTimeout(() => {
     visible.value = false
     leaving.value = false
     fadeTimer = undefined
-    lastEndAt = Date.now()
+    markEnd()
   }, fadeMs.value)
 }
 
@@ -176,7 +205,7 @@ function dismissNow() {
     clearTimeout(fadeTimer)
     fadeTimer = undefined
   }
-  if (visible.value) lastEndAt = Date.now()
+  if (visible.value) markEnd()
   visible.value = false
   leaving.value = false
 }
@@ -196,8 +225,10 @@ function onPointerSkip() {
   swallowTimer = setTimeout(removeSwallow, 600)
 }
 
+const minMs = () => heldMs || (station.value ? SPLASH_TIMING.STATION_MIN_MS : SPLASH_TIMING.MIN_MS)
+
 function tryFinishWhenReady() {
-  if (appReady && visible.value && kind.value === 'full' && Date.now() - shownAt >= SPLASH_TIMING.MIN_MS) {
+  if (appReady && visible.value && kind.value === 'full' && Date.now() - shownAt >= minMs()) {
     finish()
   }
 }
@@ -208,11 +239,14 @@ function checkReducedMotion() {
   return media || attr
 }
 
-function show(next: Kind, item: ArtItem) {
-  markRecent(item)
+function show(next: Kind, scene: ArtItem | Station, holdMs = 0) {
+  const item = 'canvas' in scene ? undefined : scene
+  station.value = 'canvas' in scene ? scene : undefined
+  if (item) markRecent(item)
+  heldMs = holdMs
   kind.value = next
   reduced.value = checkReducedMotion()
-  stageItems.value = [item]
+  stageItems.value = item ? [item] : []
   leaving.value = false
   visible.value = true
   shownAt = Date.now()
@@ -221,8 +255,8 @@ function show(next: Kind, item: ArtItem) {
     minTimer = setTimeout(finish, reduced.value ? SPLASH_TIMING.BRIEF_MIN_MS : SPLASH_TIMING.BRIEF_HOLD_MS)
     hardTimer = setTimeout(finish, SPLASH_TIMING.BRIEF_MAX_MS)
   } else {
-    minTimer = setTimeout(tryFinishWhenReady, SPLASH_TIMING.MIN_MS)
-    hardTimer = setTimeout(finish, SPLASH_TIMING.MAX_MS)
+    minTimer = setTimeout(tryFinishWhenReady, minMs())
+    hardTimer = setTimeout(finish, Math.max(heldMs, station.value ? SPLASH_TIMING.STATION_MAX_MS : SPLASH_TIMING.MAX_MS))
   }
 }
 
@@ -242,20 +276,22 @@ async function maybeStart(force = false) {
   if (starting || visible.value || !checkFull(force)) return
   starting = true
   try {
-    await Promise.race([
-      warmCachedDailyArt(roomPreferences.dailyArtCoversOnly.value),
-      new Promise<void>(resolve => setTimeout(resolve, SPLASH_TIMING.CACHE_RACE_MS)),
-    ])
-    if (!checkFull(force) || visible.value) return
-    const item = pickNextArtItem(pool(), getRecent()) ?? BUNDLED_SPLASH_ART[0]!
-    const ok = await preload(item, SPLASH_TIMING.LOAD_TIMEOUT_MS)
-    if (!ok) {
-      if (!force) giveUp()
-      return
+    let scene: ArtItem | Station | undefined = await stationReady(roomPreferences.splashStyle.value, SPLASH_TIMING.LOAD_TIMEOUT_MS)
+    if (!scene) {
+      await Promise.race([
+        warmCachedDailyArt(roomPreferences.dailyArtCoversOnly.value),
+        new Promise<void>(resolve => setTimeout(resolve, SPLASH_TIMING.CACHE_RACE_MS)),
+      ])
+      if (!checkFull(force) || visible.value) return
+      scene = await preparePoster(SPLASH_TIMING.LOAD_TIMEOUT_MS)
+      if (!scene) {
+        if (!force) giveUp()
+        return
+      }
     }
     if (!checkFull(force) || visible.value) return
     markSeen()
-    show('full', item)
+    show('full', scene)
   } finally {
     starting = false
   }
@@ -277,14 +313,17 @@ async function maybeStartBrief(path: string) {
   if (starting || !okCheck()) return
   starting = true
   try {
-    await Promise.race([
-      warmCachedDailyArt(roomPreferences.dailyArtCoversOnly.value),
-      new Promise<void>(resolve => setTimeout(resolve, 150)),
-    ])
-    const item = pickNextArtItem(pool(), getRecent()) ?? BUNDLED_SPLASH_ART[0]!
-    const ok = await preload(item, SPLASH_TIMING.BRIEF_LOAD_TIMEOUT_MS)
-    if (!ok || !okCheck()) return
-    show('brief', item)
+    let scene: ArtItem | Station | undefined = await stationReady(roomPreferences.splashStyle.value, SPLASH_TIMING.BRIEF_LOAD_TIMEOUT_MS)
+    // 选了今日站却没来得及准备好，这次就不放过场，不拿海报顶替。
+    if (!scene && (stationBroken || splashStyleOn(roomPreferences.splashStyle.value, new Date()) === 'poster')) {
+      await Promise.race([
+        warmCachedDailyArt(roomPreferences.dailyArtCoversOnly.value),
+        new Promise<void>(resolve => setTimeout(resolve, 150)),
+      ])
+      scene = await preparePoster(SPLASH_TIMING.BRIEF_LOAD_TIMEOUT_MS)
+    }
+    if (!scene || !okCheck()) return
+    show('brief', scene)
   } finally {
     starting = false
   }
@@ -319,6 +358,17 @@ watch(
     else if (roomPreferences.ready.value) void maybeStart()
   },
 )
+
+watch(splashPreview, async request => {
+  if (!request || visible.value || starting) return
+  starting = true
+  try {
+    const scene = await stationReady(request.style, 5000) ?? await preparePoster(5000)
+    if (scene && !unmounted && !visible.value) show('full', scene, SPLASH_TIMING.PREVIEW_MS)
+  } finally {
+    starting = false
+  }
+})
 
 let removeGuard: (() => void) | undefined
 onMounted(() => {
@@ -362,8 +412,14 @@ onBeforeUnmount(() => {
     aria-label="正在进入 Komos"
     @pointerdown="onPointerSkip"
   >
+    <StationStage
+      v-if="station"
+      class="splash-screen__stage"
+      :station="station"
+      :still="reduced"
+    />
     <SplashPosterWall
-      v-if="wallOn"
+      v-else-if="wallOn"
       class="splash-screen__stage"
       :hero="stageItems"
       :tiles="wallTiles"
@@ -380,8 +436,8 @@ onBeforeUnmount(() => {
       :motion-duration="motionMs"
       :start-index="0"
     />
-    <div class="splash-screen__scrim" aria-hidden="true" />
-    <div class="splash-screen__caption">
+    <div v-if="!station" class="splash-screen__scrim" aria-hidden="true" />
+    <div v-if="!station" class="splash-screen__caption">
       <BrandLogo class="splash-screen__logo" />
       <span v-if="kind === 'full'" class="splash-screen__progress" aria-hidden="true"><i /></span>
     </div>

@@ -1,6 +1,8 @@
 import type { ArtItem } from './art-stage.ts'
 
 export type SplashMode = 'off' | 'first' | 'home'
+/** poster：书库里的海报；station：会动的今日站；daily：两种一天换一次。 */
+export type SplashStyle = 'poster' | 'station' | 'daily'
 
 export const LEGACY_SPLASH_KEYS = {
   splashEnabled: 'komga.splash.enabled',
@@ -19,6 +21,10 @@ export const SPLASH_SESSION_KEYS = {
 export const SPLASH_TIMING = {
   MIN_MS: 1600,
   MAX_MS: 3200,
+  // 今日站要留够时间让天色走到现在
+  STATION_MIN_MS: 2600,
+  STATION_MAX_MS: 3600,
+  PREVIEW_MS: 8000,
   FADE_MS: 500,
   LOAD_TIMEOUT_MS: 1200,
   CACHE_RACE_MS: 600,
@@ -42,6 +48,17 @@ export function parseSplashMode(rawMode: unknown, rawLegacyEnabled?: unknown): S
     return 'off'
   }
   return 'home'
+}
+
+export function parseSplashStyle(raw: unknown): SplashStyle {
+  return raw === 'station' || raw === 'daily' ? raw : 'poster'
+}
+
+/** 这一天该放哪一种；「每天换着来」按本地日期单双日轮换。 */
+export function splashStyleOn(style: SplashStyle, date: Date): Exclude<SplashStyle, 'daily'> {
+  if (style !== 'daily') return style
+  const day = Math.round(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000)
+  return day % 2 ? 'station' : 'poster'
 }
 
 export interface LegacySplashPrefs {

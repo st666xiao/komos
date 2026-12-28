@@ -410,3 +410,101 @@ async fn scan_populates_authors_and_circle_mode_on_synthetic_doujinshi_library()
     .unwrap();
     assert_eq!(late_pub, "LateCircle");
 }
+
+/// Books that came from another server have never had their file names read.
+/// A scan notices them in a doujin library and reads them, once.
+#[tokio::test]
+async fn scan_backfills_imported_doujin_libraries_by_default() {
+    let dir = tempfile::tempdir().unwrap();
+    let pools = open(&dir.path().join("db.sqlite")).await;
+    let doujin = "(C103) [Circle (Artist)] Work";
+    // (library, kind, parse switch, file names, expected to be read)
+    let cases: [(&str, &str, i64, [&str; 3], bool); 5] = [
+        (
+            "auto-doujin",
+            "auto",
+            1,
+            [doujin, "Plain A", "Plain B"],
+            true,
+        ),
+        ("auto-comic", "auto", 1, ["Vol 1", "Vol 2", "Vol 3"], false),
+        ("set-doujin", "doujin", 1, ["Vol 1", "Vol 2", "Vol 3"], true),
+        ("set-normal", "normal", 1, [doujin, "Vol 2", "Vol 3"], false),
+        (
+            "switched-off",
+            "doujin",
+            0,
+            [doujin, "Vol 2", "Vol 3"],
+            false,
+        ),
+    ];
+    for (id, kind, parse, names, _) in &cases {
+        let root = dir.path().join(id);
+        for (index, name) in names.iter().enumerate() {
+            write_stored_cbz(
+                &root.join(format!("S{index}/{name}.cbz")),
+                &[("01.png", PNG)],
+            );
+        }
+        sqlx::query(
+            "INSERT INTO library(id,name,root,hash_files,hash_pages,parse_filename_metadata,rr_kind)
+             VALUES (?1,?1,?2,0,0,?3,?4)",
+        )
+        .bind(id)
+        .bind(root.to_str().unwrap())
+        .bind(parse)
+        .bind(kind)
+        .execute(&pools.writer)
+        .await
+        .unwrap();
+        JobQueue::new(pools.clone())
+            .request_scan(id, false)
+            .await
+            .unwrap();
+    }
+    drain(&pools).await;
+    // What an import leaves behind: books and series, but nothing read from names.
+    for sql in [
+        "DELETE FROM rr_book_doujin",
+        "DELETE FROM book_author",
+        "UPDATE series_metadata SET publisher=''",
+    ] {
+        sqlx::query(sql).execute(&pools.writer).await.unwrap();
+    }
+
+    for (id, ..) in &cases {
+        JobQueue::new(pools.clone())
+            .request_scan(id, false)
+            .await
+            .unwrap();
+    }
+    drain(&pools).await;
+    for (id, _, _, _, expected) in &cases {
+        let read: i64 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM rr_book_doujin d JOIN book b ON b.id=d.book_id WHERE b.library_id=?",
+        )
+        .bind(id)
+        .fetch_one(&pools.reader)
+        .await
+        .unwrap();
+        assert_eq!(read, if *expected { 3 } else { 0 }, "{id}");
+    }
+    let circle: String = sqlx::query_scalar(
+        "SELECT sm.publisher FROM series_metadata sm JOIN series s ON s.id=sm.series_id
+         WHERE s.library_id='auto-doujin' AND sm.publisher<>''",
+    )
+    .fetch_one(&pools.reader)
+    .await
+    .unwrap();
+    assert_eq!(circle, "Circle");
+
+    // Everything has been read, so later scans leave the library alone.
+    let mut tx = pools.writer.begin().await.unwrap();
+    for id in ["auto-doujin", "set-doujin"] {
+        assert!(
+            !komga_metadata::doujin_backfill_needed(&mut tx, id)
+                .await
+                .unwrap()
+        );
+    }
+}

@@ -419,3 +419,56 @@ async fn home_following_and_finished_under_100ms_on_5501_books() {
         );
     }
 }
+
+async fn book_ids(app: &Router, uri: &str) -> Vec<String> {
+    let (status, body) = get(app, uri, "admin").await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    body["content"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|book| book["id"].as_str().unwrap().to_owned())
+        .collect()
+}
+
+#[tokio::test]
+async fn a_book_left_at_the_credits_makes_room_for_the_next_one() {
+    const READING: &str = "/api/v1/books?read_status=IN_PROGRESS";
+    const DECK: &str = "/api/v1/books/ondeck?size=50";
+    let (_dir, app) = fixture().await;
+    let page = |book: &'static str, page: i64| {
+        let app = app.clone();
+        async move {
+            send(
+                &app,
+                "PATCH",
+                &format!("/api/v1/books/{book}/read-progress"),
+                "admin",
+                serde_json::json!({ "page": page }),
+            )
+            .await;
+        }
+    };
+    let credits = |uri: &str| format!("{uri}&credits_as_read=true");
+
+    // Halfway through volume 1: resumed as before, nothing on deck.
+    page("un1", 5).await;
+    page("fv1", 7).await;
+    assert_eq!(book_ids(&app, READING).await.len(), 3);
+    assert_eq!(book_ids(&app, &credits(READING)).await.len(), 3);
+    assert!(!book_ids(&app, &credits(DECK)).await.contains(&"fv2".into()));
+
+    // Two pages before the end of volume 1: volume 0 is the first unread one.
+    page("fv1", 8).await;
+    let reading = book_ids(&app, &credits(READING)).await;
+    assert!(!reading.contains(&"fv1".into()) && reading.contains(&"un1".into()));
+    assert!(
+        book_ids(&app, &credits(DECK))
+            .await
+            .contains(&"fv_old_unread".into())
+    );
+
+    // Other clients keep Komga's answers, and the stored progress is untouched.
+    assert!(book_ids(&app, READING).await.contains(&"fv1".into()));
+    assert!(!book_ids(&app, DECK).await.contains(&"fv_old_unread".into()));
+}

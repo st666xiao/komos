@@ -2,11 +2,12 @@ use axum::extract::{Extension, Query, State};
 use axum::middleware;
 use axum::routing::{get, patch};
 use axum::{Json, Router};
-use komga_core::AuthUser;
+use komga_core::{AuthUser, han};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sqlx::{QueryBuilder, Sqlite};
 
+use crate::compat::text_match::{exact_glob, push_contains};
 use crate::compat::{
     authenticate, bad_request, catalog, db_error, json_error, references, search_syntax,
 };
@@ -23,6 +24,9 @@ pub(crate) fn routes(state: AppState) -> Router<AppState> {
         )
         .route_layer(middleware::from_fn_with_state(state, authenticate))
 }
+
+/// Spellings of one term looked up in the index before scanning is cheaper.
+const MAX_SPELLINGS: usize = 64;
 
 #[derive(Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -182,7 +186,8 @@ async fn search(
     {
         return Err(bad_request("invalid search syntax"));
     }
-    let terms: Vec<_> = params.q.split_whitespace().collect();
+    let words: Vec<_> = params.q.split_whitespace().collect();
+    let terms = words.clone();
     if terms.len() > 16 {
         return Err(bad_request("search supports up to 16 terms"));
     }
@@ -190,9 +195,25 @@ async fn search(
     let (long, short): (Vec<_>, Vec<_>) = terms
         .into_iter()
         .partition(|term| term.chars().count() >= 3);
+    // The index holds titles as published, so ask for every form of a character.
+    // A term with too many combinations is compared against the text instead.
+    let mut scanned = short;
     let fts_terms = long
         .into_iter()
-        .map(|term| format!("\"{}\"", term.replace('"', "\"\"")))
+        .filter_map(|term| match han::spellings(term, MAX_SPELLINGS) {
+            Some(spellings) => Some(format!(
+                "({})",
+                spellings
+                    .iter()
+                    .map(|text| format!("\"{}\"", text.replace('"', "\"\"")))
+                    .collect::<Vec<_>>()
+                    .join(" OR ")
+            )),
+            None => {
+                scanned.push(term);
+                None
+            }
+        })
         .collect::<Vec<_>>()
         .join(" AND ");
     let using_fts = !fts_terms.is_empty();
@@ -239,6 +260,26 @@ async fn search(
             .push(" THEN 0.0 ELSE 1.0 END)");
     } else {
         query.push(if using_fts { "c.relevance" } else { "0.0" });
+        if !words.is_empty() {
+            // A work whose whole title was typed comes before works that mention it.
+            let title = exact_glob(&words.join(" "));
+            for column in ["coalesce(sm.title,s.name)", "coalesce(bm.title,b.name)"] {
+                query
+                    .push("-1000.0*(lower(")
+                    .push(column)
+                    .push(") GLOB ")
+                    .push_bind(title.clone())
+                    .push(")");
+            }
+            query
+                .push(
+                    "-1000.0*EXISTS(SELECT 1 FROM display_title t WHERE
+                     (t.entity='series' AND t.target_id=s.id OR t.entity='book' AND t.target_id=b.id)
+                     AND lower(t.title) GLOB ",
+                )
+                .push_bind(title)
+                .push(")");
+        }
     }
     query.push(
         " AS relevance
@@ -252,7 +293,7 @@ async fn search(
     if need_format || params.syntax.is_some() {
         query.push(" LEFT JOIN media m ON m.book_id=b.id");
     }
-    if using_fts || !short.is_empty() {
+    if using_fts || !scanned.is_empty() {
         query.push(" JOIN rr_book_search_document d ON d.book_id=b.id");
     }
     if using_fts {
@@ -264,11 +305,9 @@ async fn search(
               AND s.id IN (SELECT id FROM series_scope) AND ",
         )
         .push(catalog::BOOK_LIBRARY_ACCESS);
-    for term in short {
-        query
-            .push(" AND instr(lower(d.document),lower(")
-            .push_bind(term)
-            .push("))>0");
+    for term in &scanned {
+        query.push(" AND ");
+        push_contains(&mut query, "d.document", term);
     }
     if let Some(syntax) = &params.syntax {
         search_syntax::apply(&mut query, catalog::Kind::Book, syntax, None)?;
@@ -388,7 +427,19 @@ async fn search(
         .fetch_one(&state.pools.reader)
         .await
         .map_err(db_error)?;
-    let content = serde_json::from_str(&content).map_err(json_error)?;
+    let mut content: Vec<Value> = serde_json::from_str(&content).map_err(json_error)?;
+    let words: Vec<_> = words.into_iter().map(han::fold).collect();
+    for item in &mut content {
+        // Lets the search box offer the series itself, not only its volumes.
+        let series_matched = !words.is_empty()
+            && ["seriesTitle", "seriesDisplayTitle"].iter().any(|key| {
+                item[*key].as_str().is_some_and(|title| {
+                    let title = han::fold(title);
+                    words.iter().all(|word| title.contains(word))
+                })
+            });
+        item["seriesMatched"] = series_matched.into();
+    }
     Ok(Json(SearchPage {
         content,
         total_elements,

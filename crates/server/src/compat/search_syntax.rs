@@ -1,6 +1,7 @@
 //! A bounded subset of the Komga/Lucene query parser. User text remains bound
 //! data, including literal FTS/SQL punctuation.
 use super::catalog::Kind;
+use super::text_match::{glob_literal, push_contains, widen_glob};
 use crate::error::ApiError;
 use sqlx::{QueryBuilder, Sqlite};
 
@@ -15,16 +16,6 @@ enum Token {
     Or,
     Not,
     Plus,
-}
-
-fn glob_literal(pattern: &mut String, ch: char) {
-    match ch {
-        '[' => pattern.push_str("[[]"),
-        ']' => pattern.push_str("[]]"),
-        '*' => pattern.push_str("[*]"),
-        '?' => pattern.push_str("[?]"),
-        _ => pattern.push(ch),
-    }
 }
 
 fn tokenize(input: &str) -> Option<Vec<Token>> {
@@ -360,18 +351,17 @@ fn term(
                 q.push("lower(coalesce(")
                     .push(column)
                     .push(",'')) GLOB ")
-                    .push_bind(format!("*{prefix}{}*", glob.to_ascii_lowercase()));
+                    .push_bind(format!(
+                        "*{prefix}{}*",
+                        widen_glob(&glob.to_ascii_lowercase())
+                    ));
             } else {
                 let text = if book_language {
                     format!("language:{text}")
                 } else {
                     text.to_owned()
                 };
-                q.push("instr(lower(coalesce(")
-                    .push(column)
-                    .push(",'')),lower(")
-                    .push_bind(text)
-                    .push("))>0");
+                push_contains(q, &format!("coalesce({column},'')"), &text);
             }
             if from.is_some() {
                 q.push(")");

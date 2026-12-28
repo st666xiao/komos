@@ -139,7 +139,8 @@ test('写入关闭与权限隔离、整部 ZIP、全站界面、服务器设置�
   await page.getByRole('link', { name: '版本信息', exact: true }).click()
   await expect(page).toHaveURL(`${server.url}/admin/updates`)
   await expect(page.getByRole('heading', { name: '版本信息', exact: true })).toBeVisible()
-  await expect(page.locator('.admin-pane')).toContainText('0.1.0')
+  const { version } = await (await page.request.get(`${server.url}/api/health`)).json() as { version: string }
+  await expect(page.locator('.admin-pane')).toContainText(version)
   await expect(page.locator('.admin-pane')).toContainText(/[0-9a-f]{7,}/)
   await expect(page.locator('.admin-pane')).toContainText('没有配置发布源')
   await captureG5(page, info, 'admin-version')

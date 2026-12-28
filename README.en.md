@@ -35,14 +35,23 @@ The library in these screenshots is demo data. Covers, pages, titles, authors, a
 ## Features
 
 - **Libraries and scanning** · Multiple libraries, manual and scheduled scans, and support for CBZ, CBR, PDF, and EPUB.
-- **Web reader** · Read comics and EPUB files with saved progress and reader preferences.
-- **Metadata** · Import ComicInfo.xml, edit and search metadata, and organize collections and read lists.
+- **Web reader** · Read comics and EPUB files with saved progress and reader preferences. Pinch to zoom comic pages on phones, up to 4x.
+- **Metadata** · Import ComicInfo.xml, edit and search metadata, and organize collections and read lists. Search matches Simplified Chinese, Traditional Chinese and Japanese forms of the same characters.
+- **Doujinshi** · Reads artists, circles, parodies and events from file names and lets you browse by them. Komos detects doujinshi libraries automatically, or you can set the library type yourself.
 - **Users and permissions** · Multiple users, administrator and regular roles, library access controls, and content restrictions. Supports session login, HTTP Basic, API keys, and OAuth2/OIDC.
 - **Compatible interfaces** · REST v1/v2/v3, SSE, OPDS 1.2/2, Kobo sync, and KOReader reading-progress sync.
 - **Automatic backups** · The database is backed up every day, and the last 7 copies are kept by default.
 - **Plugins** · WebAssembly plugins, disabled by default.
 - **Web novels** · Compatible with Legado book sources.
 - **External metadata** · Integrates with a separately run collector service. The reference implementation is provided as is. [contrib/collector/](contrib/collector/)
+
+### Search, zoom and doujinshi
+
+The books in these pictures are demo data.
+
+<p align="center"><img src="docs/images/search.en.png" alt="Simplified, Traditional and Japanese forms find the same book" width="640"></p>
+<p align="center"><img src="docs/images/pinch.en.png" alt="Pinch to zoom a comic page on a phone" width="640"></p>
+<p align="center"><img src="docs/images/doujin.en.png" alt="Event, circle, artist and parody read from a doujinshi file name" width="640"></p>
 
 ### Compatible clients
 
@@ -54,7 +63,6 @@ TODO(确认) Verify Komf and Komelia end to end before listing supported version
 
 These features are already built and will come out one version at a time.
 
-- **v0.1.5** · Search across Simplified, Traditional and Japanese forms, pinch to zoom on phones, and doujinshi details filled in automatically.
 - **v0.1.6** · Your place shown on covers, and one line per unfinished book with a button to continue.
 - **v0.2.1** · Tidier book walls and home page, with large covers by default on phones and tablets.
 - **v0.2.2** · Read a folder of pictures as a book.
@@ -62,7 +70,7 @@ These features are already built and will come out one version at a time.
 
 ## Docker deployment
 
-Images are published at `ghcr.io/st666xiao/komos`, with the same images on Docker Hub as `st666xiao/komos`, for `linux/amd64` and `linux/arm64`. `latest` follows the newest stable release; pin a version such as `ghcr.io/st666xiao/komos:v0.1.4` if you prefer. To build your own instead, run these two lines from the repository root and the examples below will use the local image.
+Images are published at `ghcr.io/st666xiao/komos`, with the same images on Docker Hub as `st666xiao/komos`, for `linux/amd64` and `linux/arm64`. `latest` follows the newest stable release; pin a version such as `ghcr.io/st666xiao/komos:v0.1.5` if you prefer. To build your own instead, run these two lines from the repository root and the examples below will use the local image.
 
 ```sh
 docker build -t komos .

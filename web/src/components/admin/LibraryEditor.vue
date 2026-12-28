@@ -54,6 +54,9 @@ const kindSummary = computed(() => {
     const pct = Math.round(ev.ratio * 100)
     return `自动判断：${resolved}（命中 ${ev.matchedBooks}/${ev.totalBooks} 本，${pct}%）`
   }
+  if (libraryKind.value === 'doujin' && lib.resolvedKind !== 'doujin') {
+    return '保存后会从文件名补认作者、原作、展会和汉化组，阅读进度不变。'
+  }
   return `当前生效：${resolved}`
 })
 const busy = ref(false)

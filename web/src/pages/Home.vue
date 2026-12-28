@@ -316,6 +316,10 @@ onMounted(async () => {
   const running = bookQuery(6)
   running.set('read_status', 'IN_PROGRESS')
   running.set('sort', 'readProgress.readDate,desc')
+  // 停在最后几页（多半是版权页）的书不占「接着读」；「没读完」的总数仍照实算。
+  const unfinished = new URLSearchParams(running)
+  unfinished.set('size', '1')
+  running.set('credits_as_read', 'true')
 
   const unreadQ = bookQuery(32)
   unreadQ.set('read_status', 'UNREAD')
@@ -335,10 +339,8 @@ onMounted(async () => {
     }).catch(showError),
     listBooks(unreadQ, signal).then(value => { unreadBooks.value = value.content.filter(b => !b.deleted) }).catch(() => {}),
     listBooks(readQ, signal).then(value => { readBooks.value = value.content.filter(b => !b.deleted) }).catch(() => {}),
-    listBooks(running, signal).then(value => {
-      progress.value = value.content
-      progressTotal.value = value.totalElements
-    }).catch(showError),
+    listBooks(running, signal).then(value => { progress.value = value.content }).catch(showError),
+    listBooks(unfinished, signal).then(value => { progressTotal.value = value.totalElements }).catch(() => {}),
     onDeck(signal).then(value => { deck.value = value.content }).catch(showError),
     listTags(signal).then(value => { tags.value = value }).catch(showError),
     listPins(signal).then(value => { pins.value = value }).catch(showError),

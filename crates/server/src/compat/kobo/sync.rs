@@ -207,7 +207,7 @@ async fn create(
         .map_err(db_error)?;
 
     let mut deck = catalog::scoped(client.user());
-    catalog::on_deck_candidates(&mut deck, None, false);
+    catalog::on_deck_candidates(&mut deck, None, false, false);
     let deck: Vec<(String, String)> = deck
         .push(
             " SELECT d.book_id,d.read_at FROM deck_candidates d

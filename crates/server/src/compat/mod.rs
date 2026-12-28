@@ -42,6 +42,7 @@ mod server_info;
 pub(crate) mod server_settings;
 mod startup;
 mod task_admin;
+pub(crate) mod text_match;
 pub(crate) mod transient_books;
 pub(crate) mod users;
 mod webpub;

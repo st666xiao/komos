@@ -126,6 +126,128 @@ async fn combines_trigrams_and_short_terms_across_fields() {
 }
 
 #[tokio::test]
+async fn one_title_is_found_in_simplified_traditional_and_japanese_forms() {
+    let (_tmp, app, pools) = fixture().await;
+    sqlx::raw_sql(
+        "UPDATE series_metadata SET title='咒術迴戰',title_sort='咒術迴戰' WHERE series_id='s';
+         UPDATE book_metadata SET title='第001話 兩面宿儺' WHERE book_id='a';
+         UPDATE book_author SET name='芥見下下' WHERE book_id='a';",
+    )
+    .execute(&pools.writer)
+    .await
+    .unwrap();
+    for query in [
+        "咒术回战",
+        "呪術廻戦",
+        "咒術迴戰",
+        "术回",
+        "咒术回战 两面",
+        "两面宿傩",
+        "芥见下下",
+    ] {
+        assert_eq!(
+            hits(&app, "reader", &[("q", query)]).await,
+            ["a"],
+            "{query}"
+        );
+    }
+    for query in ["咒术回站", "术战", "咒术回战 Secret"] {
+        assert!(
+            hits(&app, "reader", &[("q", query)]).await.is_empty(),
+            "{query}"
+        );
+    }
+    for query in ["title:两面宿傩", "\"两面宿傩\"", "两面*", "author:芥见下下"] {
+        assert_eq!(
+            hits(&app, "reader", &[("syntax", query)]).await,
+            ["a"],
+            "{query}"
+        );
+    }
+
+    // Too many combinations for the index: the text itself is compared.
+    let long = "战斗发后台里面干钟复历发战斗";
+    sqlx::query("UPDATE book_metadata SET title=? WHERE book_id='a'")
+        .bind("戰鬥髮後臺裏麵乾鐘複歷發戰鬥")
+        .execute(&pools.writer)
+        .await
+        .unwrap();
+    assert_eq!(hits(&app, "reader", &[("q", long)]).await, ["a"]);
+
+    let (_, body) = search(&app, Some("reader"), &[("q", "咒术回战")]).await;
+    assert_eq!(body["content"][0]["seriesMatched"], true);
+    let (_, body) = search(&app, Some("reader"), &[("q", "战斗发")]).await;
+    assert_eq!(body["content"][0]["seriesMatched"], false);
+
+    // The work itself comes before a shorter one that only mentions it.
+    sqlx::raw_sql("UPDATE book_metadata SET title='00 咒術迴戰本' WHERE book_id='p'")
+        .execute(&pools.writer)
+        .await
+        .unwrap();
+    for query in ["咒术回战", "咒術迴戰"] {
+        let found = hits(&app, "admin", &[("q", query)]).await;
+        assert_eq!(found.len(), 3, "{query}");
+        assert_eq!(found[2], "p", "{query}");
+    }
+    sqlx::raw_sql(
+        "INSERT INTO series_metadata(series_id,title,title_sort) VALUES('p','00 咒術迴戰本','00')
+         ON CONFLICT(series_id) DO UPDATE SET title=excluded.title,title_sort=excluded.title_sort",
+    )
+    .execute(&pools.writer)
+    .await
+    .unwrap();
+    for query in ["咒术回战", "咒術迴戰"] {
+        let response = app
+            .clone()
+            .oneshot(
+                Request::post("/api/v1/series/list")
+                    .header("X-API-Key", "admin")
+                    .header("content-type", "application/json")
+                    .body(Body::from(
+                        serde_json::json!({ "fullTextSearch": query }).to_string(),
+                    ))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let body = response.into_body().collect().await.unwrap().to_bytes();
+        let body: Value = serde_json::from_slice(&body).unwrap();
+        let ids: Vec<_> = body["content"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|row| row["id"].as_str().unwrap())
+            .collect();
+        assert_eq!(ids, ["s", "p"], "{query}");
+    }
+
+    // The other search boxes: series and books of the compatible API.
+    for (path, id) in [
+        (
+            "/api/v1/series?search=%E5%92%92%E6%9C%AF%E5%9B%9E%E6%88%98",
+            "s",
+        ),
+        ("/api/v1/books?search=%E6%88%98%E6%96%97%E5%8F%91", "a"),
+    ] {
+        let response = app
+            .clone()
+            .oneshot(
+                Request::get(path)
+                    .header("X-API-Key", "reader")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let body = response.into_body().collect().await.unwrap().to_bytes();
+        let body: Value = serde_json::from_slice(&body).unwrap();
+        assert_eq!(body["content"][0]["id"], id, "{path}: {body}");
+    }
+}
+
+#[tokio::test]
 async fn legacy_book_language_search_matches_language_tags() {
     let (_tmp, app, pools) = fixture().await;
     sqlx::raw_sql(

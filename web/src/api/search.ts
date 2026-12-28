@@ -13,6 +13,8 @@ export interface SearchHit {
   displayTitle: string | null
   seriesDisplayTitle: string | null
   hiddenUpdatedAt?: string | null
+  /** 搜索词在系列名里都能找到，简体、繁体和日文写法算同一个字。 */
+  seriesMatched?: boolean
 }
 interface RrPage {
   content: SearchHit[]
@@ -141,12 +143,10 @@ export async function searchSuggestions(text: string, signal: AbortSignal) {
   if (!results || signal.aborted) return { direct, words }
 
   // 确认系列名也命中，避免只匹配单本标题时跳到它的系列。
-  const terms = (rr.get('q') ?? '').toLowerCase().split(/\s+/).filter(Boolean)
   const seriesHits = new Map<string, SearchHit>()
   for (const hit of results.content) {
     if (seriesHits.size === limit) break
-    if (terms.length && [hit.seriesTitle, hit.seriesDisplayTitle].some(title =>
-      title && terms.every(term => title.toLowerCase().includes(term)))) seriesHits.set(hit.seriesId, hit)
+    if (hit.seriesMatched) seriesHits.set(hit.seriesId, hit)
   }
   const [series, books] = await Promise.all([
     Promise.all([...seriesHits.values()].map(async hit => {

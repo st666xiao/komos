@@ -1,3 +1,4 @@
+use super::text_match::push_contains;
 use super::{catalog, db_error, group_writes, images, missing, render_book_cover};
 use crate::{auth::CurrentUser, error::ApiError, state::AppState};
 use axum::{
@@ -112,18 +113,13 @@ async fn groups_impl(
         }
     }
     if let Some(term) = &params.search {
-        q.push(if search_summary {
-            " AND (instr(lower(g.name),lower("
-        } else {
-            " AND instr(lower(g.name),lower("
-        })
-        .push_bind(term)
-        .push("))>0");
+        q.push(" AND (");
+        push_contains(&mut q, "g.name", term);
         if search_summary {
-            q.push(" OR instr(lower(g.summary),lower(")
-                .push_bind(term)
-                .push("))>0)");
+            q.push(" OR ");
+            push_contains(&mut q, "g.summary", term);
         }
+        q.push(")");
     }
     q.push("), visible AS (SELECT * FROM matched WHERE json_array_length(children)>0");
     if let Some(libraries) = &params.library_id {

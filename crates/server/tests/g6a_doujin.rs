@@ -438,6 +438,26 @@ async fn doujin_persistence_ehtag_library_kind_and_empty_library() {
     .await;
     assert_eq!(dj_rr_manual["rrKind"], json!("normal"));
     assert_eq!(dj_rr_manual["resolvedKind"], json!("normal"));
+    // Choosing the doujin kind parses books that were imported without it.
+    sqlx::raw_sql("DELETE FROM rr_book_doujin")
+        .execute(&state.pools.writer)
+        .await
+        .unwrap();
+    let (status, _) = api(
+        &app,
+        Method::PATCH,
+        &format!("/api/rr/v1/libraries/{dj_id}/kind"),
+        ADMIN_KEY,
+        Some(json!({"rrKind": "doujin"})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    drain_jobs(&state).await;
+    let parsed: i64 = sqlx::query_scalar("SELECT count(*) FROM rr_book_doujin")
+        .fetch_one(&state.pools.reader)
+        .await
+        .unwrap();
+    assert_eq!(parsed, 3);
     // Switch back to auto
     let (status, _) = api(
         &app,

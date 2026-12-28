@@ -26,15 +26,17 @@ import {
 } from '../../lib/client-settings'
 import { encodeLibraryPrefs, moveItem, type Landing } from '../../lib/library-prefs'
 import { reloadRoomPreferences, roomPreferences, saveRoomPreferences } from '../../lib/room-preferences'
-import type { SplashMode } from '../../lib/splash-settings'
+import type { SplashMode, SplashStyle } from '../../lib/splash-settings'
+import { previewSplash } from '../../lib/splash-preview'
 
 const controller = new AbortController()
 onUnmounted(() => controller.abort())
 
-type ImmediatePrefKey = 'localizedTitles' | 'hideRead' | 'splashMode' | 'dailyArtCoversOnly' | 'loginWallEnabled'
-const roomPrefError = ref<{ key: ImmediatePrefKey; next: boolean | SplashMode; msg: string } | null>(null)
+type ImmediatePrefKey = 'localizedTitles' | 'hideRead' | 'splashMode' | 'splashStyle' | 'dailyArtCoversOnly' | 'loginWallEnabled'
+type ImmediatePrefValue = boolean | SplashMode | SplashStyle
+const roomPrefError = ref<{ key: ImmediatePrefKey; next: ImmediatePrefValue; msg: string } | null>(null)
 
-async function updateRoomPref(key: ImmediatePrefKey, next: boolean | SplashMode) {
+async function updateRoomPref(key: ImmediatePrefKey, next: ImmediatePrefValue) {
   roomPrefError.value = null
   const ok = await saveRoomPreferences({ [key]: next })
   if (!ok && roomPreferences.saveError.value) {
@@ -49,6 +51,10 @@ function toggleRoomPref(key: 'localizedTitles' | 'hideRead' | 'dailyArtCoversOnl
 function changeSplashMode(event: Event) {
   const value = (event.target as HTMLSelectElement).value as SplashMode
   void updateRoomPref('splashMode', value)
+}
+
+function changeSplashStyle(event: Event) {
+  void updateRoomPref('splashStyle', (event.target as HTMLSelectElement).value as SplashStyle)
 }
 
 const seriesCounts = ref<Record<string, number>>({})
@@ -506,6 +512,31 @@ async function save() {
             <option value="off">{{ t('displaySplashModeOff') }}</option>
             <option value="first">{{ t('displaySplashModeFirst') }}</option>
             <option value="home">{{ t('displaySplashModeHome') }}</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="g5-row" data-testid="splash-style-row">
+        <div>
+          <b>{{ t('displaySplashStyleTitle') }}</b>
+          <p>{{ t('displaySplashStyleHelp') }}</p>
+          <p v-if="roomPrefError?.key === 'splashStyle'" class="me-error" role="alert">
+            {{ roomPrefError.msg }}
+            <button type="button" class="g5-inline-reset" @click="updateRoomPref('splashStyle', roomPrefError.next)">{{ t('readerRetry') }}</button>
+          </p>
+        </div>
+        <div class="g5-ctl">
+          <button type="button" class="g5-inline-reset" @click="previewSplash(roomPreferences.splashStyle.value)">{{ t('displaySplashPreview') }}</button>
+          <select
+            class="g5-sel"
+            :value="roomPreferences.splashStyle.value"
+            :aria-label="t('displaySplashStyleTitle')"
+            :disabled="!roomPreferences.ready.value || roomPreferences.saving.value"
+            @change="changeSplashStyle"
+          >
+            <option value="poster">{{ t('displaySplashStylePoster') }}</option>
+            <option value="station">{{ t('displaySplashStyleStation') }}</option>
+            <option value="daily">{{ t('displaySplashStyleDaily') }}</option>
           </select>
         </div>
       </div>

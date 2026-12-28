@@ -657,6 +657,7 @@
 }
 .dj-ix-body .meta { display: block; margin-top: 2px; }
 .dj-ix-body .ixtop {
+  display: block;
   font-size: 12px;
   color: var(--dim);
   margin-top: 4px;

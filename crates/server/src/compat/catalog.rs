@@ -1,3 +1,4 @@
+use super::text_match::{push_contains, push_exact_first};
 use super::{bad_request, db_error, forbidden, missing};
 use crate::error::ApiError;
 use crate::state::AppState;
@@ -30,6 +31,9 @@ pub(crate) struct List {
     pub media_status: Option<String>,
     pub(super) wall_feed: Option<WallFeed>,
     pub(super) hide_read_except_favorites: bool,
+    /// Our home page: a book left on its last few pages counts as read, so it
+    /// leaves "keep reading" and the next volume can take its place.
+    pub(super) credits_as_read: bool,
     #[serde(skip)]
     pub opds: bool,
     #[serde(skip)]
@@ -53,6 +57,13 @@ pub(crate) enum WallFeed {
     New,
     Updated,
     Read,
+}
+
+fn title_column(kind: Kind) -> &'static str {
+    match kind {
+        Kind::Book => "coalesce(bm.title,b.name)",
+        Kind::Series => "coalesce(sm.title,s.name)",
+    }
 }
 
 const SERIES_LAST_READ: &str = "(SELECT max(r.read_at) FROM read_progress r
@@ -87,6 +98,16 @@ pub(super) const SERIES_READ_STATUS: &str = "(SELECT CASE WHEN count(*)=0 THEN '
                 THEN 'READ' ELSE 'IN_PROGRESS' END
               FROM book n JOIN read_progress r ON r.book_id=n.id
               WHERE n.series_id=s.id AND n.deleted_at IS NULL AND r.user_id=(SELECT id FROM viewer))";
+
+/// Stopped within the last three pages, after at least three quarters of the
+/// book. Those pages are usually credits. EPUB positions are not pages.
+fn left_at_credits(progress: &str, media: &str) -> String {
+    format!(
+        "({progress}.completed=0 AND {media}.page_count-{progress}.page<=3
+          AND {progress}.page*4>={media}.page_count*3
+          AND {media}.media_type<>'application/epub+zip')"
+    )
+}
 
 pub(crate) const BOOK_LIBRARY_ACCESS: &str = "(v.admin OR v.all_libraries OR EXISTS (
     SELECT 1 FROM user_library_access a WHERE a.user_id=v.id AND a.library_id=b.library_id))";
@@ -170,16 +191,29 @@ pub(crate) fn on_deck_candidates(
     q: &mut QueryBuilder<'_, Sqlite>,
     libraries: Option<&[&str]>,
     hide_books: bool,
+    credits_as_read: bool,
 ) {
     // Aggregate the current user's progress before choosing the first
     // unread book in each eligible series.
     q.push(
         ", deck_progress AS MATERIALIZED (
                 SELECT x.series_id,count(*) AS completed_count,max(r.read_at) AS read_at
-                FROM read_progress r JOIN book x ON x.id=r.book_id
-                WHERE r.user_id=(SELECT id FROM viewer)
+                FROM read_progress r JOIN book x ON x.id=r.book_id",
+    );
+    let finished = if credits_as_read {
+        q.push(" LEFT JOIN media xd ON xd.book_id=x.id");
+        format!("r.completed OR coalesce({},0)", left_at_credits("r", "xd"))
+    } else {
+        "r.completed".to_owned()
+    };
+    q.push(
+        " WHERE r.user_id=(SELECT id FROM viewer)
                   AND x.series_id IN (SELECT id FROM series_scope)
-                GROUP BY x.series_id HAVING min(r.completed)=1
+                GROUP BY x.series_id HAVING min(",
+    )
+    .push(finished)
+    .push(
+        ")=1
             ), deck_candidates AS MATERIALIZED (
                 SELECT ds.id AS series_id, progress.read_at, (
                     SELECT x.id FROM book x JOIN book_metadata xm ON xm.book_id=x.id
@@ -407,7 +441,7 @@ pub(crate) async fn list(
     if params.wall_feed == Some(WallFeed::OnDeck) {
         wall_deck(&mut q, params);
     } else if let Match::OnDeck(libraries) = filter {
-        on_deck_candidates(&mut q, libraries, true);
+        on_deck_candidates(&mut q, libraries, true, params.credits_as_read);
     }
     q.push(", matched AS MATERIALIZED (SELECT ")
         .push(short)
@@ -500,17 +534,17 @@ pub(crate) async fn list(
     if kind == Kind::Book && params.hide_read_except_favorites {
         apply_hide_read_except_favorites(&mut q);
     }
+    if kind == Kind::Book && params.credits_as_read {
+        q.push(" AND NOT coalesce(")
+            .push(left_at_credits("rp", "m"))
+            .push(",0)");
+    }
     for publisher in &params.opds_publishers {
         q.push(" AND sm.publisher=").push_bind(publisher);
     }
     for word in &params.opds_title_words {
-        q.push(if kind == Kind::Book {
-            " AND instr(lower(coalesce(bm.title,b.name)),lower("
-        } else {
-            " AND instr(lower(coalesce(sm.title,s.name)),lower("
-        })
-        .push_bind(word)
-        .push("))>0");
+        q.push(" AND ");
+        push_contains(&mut q, title_column(kind), word);
     }
     apply_search(
         &mut q,
@@ -538,6 +572,20 @@ pub(crate) async fn list(
             order.apply(&mut q, default_order);
         }
     } else {
+        // Searching without another order: the work itself comes before works that mention it.
+        if matches!(sort, None | Some(("relevance", _)))
+            && let Some(text) = search
+                .full_text_search
+                .as_deref()
+                .or(params.search.as_deref())
+            && !text.trim().is_empty()
+        {
+            let target = match kind {
+                Kind::Book => ("book", "b.id"),
+                Kind::Series => ("series", "s.id"),
+            };
+            push_exact_first(&mut q, title_column(kind), target, text);
+        }
         if let Some(("collection.number", direction)) = sort
             && kind == Kind::Series
         {
@@ -706,7 +754,7 @@ pub(super) fn wall_deck(q: &mut QueryBuilder<'_, Sqlite>, params: &List) {
         .library_id
         .as_deref()
         .map(|ids| ids.split(',').collect());
-    on_deck_candidates(q, libraries.as_deref(), true);
+    on_deck_candidates(q, libraries.as_deref(), true, params.credits_as_read);
 }
 
 pub(crate) fn wall_order(kind: Kind, feed: WallFeed) -> &'static str {
@@ -838,11 +886,6 @@ pub(super) fn apply_search<'a>(
     if let Some(term) = search.full_text_search.as_deref() {
         super::search_syntax::apply(q, kind, term, room_admin)?;
     } else if let Some(term) = fallback {
-        let title = if kind == Kind::Book {
-            "coalesce(bm.title,b.name)"
-        } else {
-            "coalesce(sm.title,s.name)"
-        };
         for word in term.split_whitespace().take(32) {
             let mut characters = word.chars();
             let mut literal = String::with_capacity(word.len());
@@ -853,11 +896,8 @@ pub(super) fn apply_search<'a>(
                     character
                 });
             }
-            q.push(" AND instr(lower(")
-                .push(title)
-                .push("),lower(")
-                .push_bind(literal)
-                .push("))>0");
+            q.push(" AND ");
+            push_contains(q, title_column(kind), &literal);
         }
     }
     if let Some(condition) = &search.condition {
